@@ -1,0 +1,14 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Dashboard — IT Asset Management{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+    <h3 class="text-base font-semibold text-slate-900">Welcome back, {{ request.user.username }}!</h3>
+    <p class="text-sm text-slate-500 mt-1">
+        Authentication and the Tailwind CSS base layout are active. Next up: Milestone 3 (Master Data CRUD).
+    </p>
+</div>
+{% endblock %}
