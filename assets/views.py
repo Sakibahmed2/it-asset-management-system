@@ -1,15 +1,23 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 
-from .models import AssetTypeCategory, AssetType, ServiceLocation, Department, Employee
+from .models import (
+    AssetTypeCategory,
+    AssetType,
+    ServiceLocation,
+    Department,
+    Employee,
+    Asset,
+)
 from .forms import (
     AssetTypeCategoryForm,
     AssetTypeForm,
     ServiceLocationForm,
     DepartmentForm,
     EmployeeForm,
+    AssetForm,
 )
 
 
@@ -57,6 +65,105 @@ def _handle_master_delete(request, obj, obj_name, back_url_name):
         "assets/confirm_delete.html",
         {"object": obj, "object_type": obj_name, "back_url": back_url_name},
     )
+
+
+# ==== Asset inventory ====
+@login_required
+def asset_list(request):
+    assets = Asset.objects.select_related(
+        "asset_type", "asset_type__category", "service_location"
+    ).all()
+
+    # Search & Filter parameters from GET
+    search_query = request.GET.get("q", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+    type_filter = request.GET.get("asset_type", "").strip()
+
+    if search_query:
+        assets = assets.filter(
+            Q(asset_tag__icontains=search_query)
+            | Q(serial_no__icontains=search_query)
+            | Q(asset_name__icontains=search_query)
+        )
+    if status_filter:
+        assets = assets.filter(status=status_filter)
+
+    if type_filter:
+        assets = assets.filter(asset_type_id=type_filter)
+
+    asset_types = AssetType.objects.filter(is_active=True)
+
+    return render(
+        request,
+        "assets/asset_list.html",
+        {
+            "assets": assets,
+            "asset_types": asset_types,
+            "status_choices": Asset.StatusChoices.choices,
+            "search_query": search_query,
+            "status_filter": status_filter,
+            "type_filter": type_filter,
+        },
+    )
+
+
+@login_required
+def asset_detail(request, pk):
+    asset = get_object_or_404(
+        Asset.objects.select_related(
+            "asset_type", "asset_type__category", "service_location"
+        ),
+        pk=pk,
+    )
+    assignments = asset.assignments.select_related(
+        "employee", "employee__department"
+    ).all()
+    maintenance_logs = asset.maintenance_logs.select_related("service_location").all()
+    active_assignment = assignments.filter(returned_date__isnull=True).first()
+
+    return render(
+        request,
+        "assets/asset_detail.html",
+        {
+            "asset": asset,
+            "assignments": assignments,
+            "maintenance_logs": maintenance_logs,
+            "active_assignment": active_assignment,
+        },
+    )
+
+
+@login_required
+def asset_create(request):
+    return _handle_master_form(
+        request,
+        AssetForm,
+        None,
+        "Register New Asset",
+        "Add hardware or equipment into the company inventory.",
+        "asset_list",
+        "Asset registered successfully.",
+    )
+
+
+@login_required
+def asset_edit(request, pk):
+    obj = get_object_or_404(Asset, pk=pk)
+    return _handle_master_form(
+        request,
+        AssetForm,
+        obj,
+        "Edit Asset",
+        f"Updating hardware record: [{obj.asset_tag}] {obj.asset_name}",
+        "asset_list",
+        "Asset updated successfully.",
+    )
+
+
+@login_required
+def asset_delete(request, pk):
+    obj = get_object_or_404(Asset, pk=pk)
+    return _handle_master_delete(request, obj, "Asset", "asset_list")
 
 
 # ==== Categories and Asset Types ====
@@ -142,15 +249,19 @@ def asset_type_delete(request, pk):
 @login_required
 def location_list(request):
     locations = ServiceLocation.objects.all()
-    return render(request, 'assets/location_list.html', {'locations': locations})
+    return render(request, "assets/location_list.html", {"locations": locations})
 
 
 @login_required
 def location_create(request):
     return _handle_master_form(
-        request, ServiceLocationForm, None,
-        'Add Service Location', 'Add an office branch, warehouse, or external repair vendor.',
-        'location_list', 'Service location added successfully.'
+        request,
+        ServiceLocationForm,
+        None,
+        "Add Service Location",
+        "Add an office branch, warehouse, or external repair vendor.",
+        "location_list",
+        "Service location added successfully.",
     )
 
 
@@ -158,31 +269,39 @@ def location_create(request):
 def location_edit(request, pk):
     obj = get_object_or_404(ServiceLocation, pk=pk)
     return _handle_master_form(
-        request, ServiceLocationForm, obj,
-        'Edit Service Location', f'Updating location: {obj.service_location_name}',
-        'location_list', 'Service location updated successfully.'
+        request,
+        ServiceLocationForm,
+        obj,
+        "Edit Service Location",
+        f"Updating location: {obj.service_location_name}",
+        "location_list",
+        "Service location updated successfully.",
     )
 
 
 @login_required
 def location_delete(request, pk):
     obj = get_object_or_404(ServiceLocation, pk=pk)
-    return _handle_master_delete(request, obj, 'Service Location', 'location_list')
+    return _handle_master_delete(request, obj, "Service Location", "location_list")
 
 
 # ==================== DEPARTMENTS ====================
 @login_required
 def department_list(request):
     departments = Department.objects.all()
-    return render(request, 'assets/department_list.html', {'departments': departments})
+    return render(request, "assets/department_list.html", {"departments": departments})
 
 
 @login_required
 def department_create(request):
     return _handle_master_form(
-        request, DepartmentForm, None,
-        'Add Department', 'Create an organizational unit (e.g., Engineering, Finance, HR).',
-        'department_list', 'Department created successfully.'
+        request,
+        DepartmentForm,
+        None,
+        "Add Department",
+        "Create an organizational unit (e.g., Engineering, Finance, HR).",
+        "department_list",
+        "Department created successfully.",
     )
 
 
@@ -190,31 +309,39 @@ def department_create(request):
 def department_edit(request, pk):
     obj = get_object_or_404(Department, pk=pk)
     return _handle_master_form(
-        request, DepartmentForm, obj,
-        'Edit Department', f'Updating department: {obj.department_name}',
-        'department_list', 'Department updated successfully.'
+        request,
+        DepartmentForm,
+        obj,
+        "Edit Department",
+        f"Updating department: {obj.department_name}",
+        "department_list",
+        "Department updated successfully.",
     )
 
 
 @login_required
 def department_delete(request, pk):
     obj = get_object_or_404(Department, pk=pk)
-    return _handle_master_delete(request, obj, 'Department', 'department_list')
+    return _handle_master_delete(request, obj, "Department", "department_list")
 
 
 # ==================== EMPLOYEES ====================
 @login_required
 def employee_list(request):
-    employees = Employee.objects.select_related('department').all()
-    return render(request, 'assets/employee_list.html', {'employees': employees})
+    employees = Employee.objects.select_related("department").all()
+    return render(request, "assets/employee_list.html", {"employees": employees})
 
 
 @login_required
 def employee_create(request):
     return _handle_master_form(
-        request, EmployeeForm, None,
-        'Add Employee', 'Register a staff member who can be assigned company hardware.',
-        'employee_list', 'Employee added successfully.'
+        request,
+        EmployeeForm,
+        None,
+        "Add Employee",
+        "Register a staff member who can be assigned company hardware.",
+        "employee_list",
+        "Employee added successfully.",
     )
 
 
@@ -222,13 +349,17 @@ def employee_create(request):
 def employee_edit(request, pk):
     obj = get_object_or_404(Employee, pk=pk)
     return _handle_master_form(
-        request, EmployeeForm, obj,
-        'Edit Employee', f'Updating profile for: {obj.full_name}',
-        'employee_list', 'Employee updated successfully.'
+        request,
+        EmployeeForm,
+        obj,
+        "Edit Employee",
+        f"Updating profile for: {obj.full_name}",
+        "employee_list",
+        "Employee updated successfully.",
     )
 
 
 @login_required
 def employee_delete(request, pk):
     obj = get_object_or_404(Employee, pk=pk)
-    return _handle_master_delete(request, obj, 'Employee', 'employee_list')
+    return _handle_master_delete(request, obj, "Employee", "employee_list")
