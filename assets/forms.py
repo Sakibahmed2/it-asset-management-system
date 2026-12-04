@@ -5,6 +5,7 @@ from .models import (
     ServiceLocation,
     Department,
     Employee,
+    Asset,
 )
 
 
@@ -22,6 +23,49 @@ class ThemeFormMixin:
                 )
             else:
                 field.widget.attrs.update({"class": "form-input"})
+
+
+class AssetForm(ThemeFormMixin, forms.ModelForm):
+    class Meta:
+        model = Asset
+        fields = [
+            "asset_tag",
+            "serial_no",
+            "asset_name",
+            "asset_type",
+            "service_location",
+            "purchase_date",
+            "purchase_cost",
+            "warranty_expire",
+            "status",
+            "note",
+        ]
+        labels = {
+            "asset_tag": "Asset Tag (e.g., AST-001)",
+            "serial_no": "Serial Number",
+            "asset_name": "Asset Name / Model",
+            "asset_type": "Asset Type",
+            "service_location": "Storage / Base Location",
+            "purchase_date": "Purchase Date",
+            "purchase_cost": "Purchase Cost",
+            "warranty_expire": "Warranty Expiry Date",
+            "status": "Current Status",
+            "note": "Notes / Specifications",
+        }
+        widgets = {
+            "purchase_date": forms.DateInput(attrs={"type": "date"}),
+            "warranty_expire": forms.DateInput(attrs={"type": "date"}),
+            "note": forms.Textarea(attrs={"rows": 3}),
+        }
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields["asset_type"].queryset = AssetType.objects.filter(
+                is_active=True
+            ).select_related("category")
+            self.fields["service_location"].queryset = ServiceLocation.objects.filter(
+                is_active=True
+            )
 
 
 class AssetTypeCategoryForm(ThemeFormMixin, forms.ModelForm):
