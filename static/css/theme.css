@@ -1,0 +1,91 @@
+/* =========================================================
+   CENTRAL THEME PALETTE (OKLCH)
+   Change these variables to re-theme the entire application
+   ========================================================= */
+:root {
+  /* Primary Brand Colors (Default: Deep Cobalt Blue) */
+  --color-brand-50: oklch(0.96 0.02 255);
+  --color-brand-100: oklch(0.92 0.04 255);
+  --color-brand-500: oklch(0.55 0.17 255);
+  --color-brand-600: oklch(0.45 0.16 255);
+  --color-brand-700: oklch(0.38 0.15 255);
+
+  /* Layout Surfaces */
+  --color-sidebar: oklch(0.21 0.03 255);
+  --color-sidebar-hover: oklch(0.28 0.04 255);
+  --color-surface: oklch(0.97 0.005 255);
+  --color-card: oklch(1 0 0);
+  --color-border: oklch(0.9 0.01 255);
+
+  /* Typography */
+  --color-text-main: oklch(0.23 0.02 255);
+  --color-text-muted: oklch(0.52 0.02 255);
+}
+
+/* =========================================================
+   REUSABLE UI COMPONENT CLASSES
+   ========================================================= */
+.btn-primary {
+  background-color: var(--color-brand-600);
+  color: oklch(1 0 0);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  transition: background-color 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-brand-700);
+}
+
+.btn-secondary {
+  background-color: oklch(0.95 0.005 255);
+  color: var(--color-text-main);
+  font-weight: 500;
+  font-size: 0.875rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  transition: background-color 150ms ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: oklch(0.91 0.01 255);
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  border: 1px solid oklch(0.84 0.01 255);
+  background-color: var(--color-card);
+  font-size: 0.875rem;
+  color: var(--color-text-main);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-brand-600);
+  box-shadow: 0 0 0 3px var(--color-brand-100);
+}
+
+.card-panel {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.04);
+}
