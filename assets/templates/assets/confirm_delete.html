@@ -1,0 +1,27 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Delete {{ object_type }} — IT Asset Management{% endblock %}
+{% block page_title %}Confirm Deletion{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="card-panel p-6 md:p-8 text-center">
+        <div class="w-12 h-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-900">Delete {{ object_type }}?</h3>
+        <p class="text-sm text-slate-600 mt-2">
+            Are you sure you want to delete <strong class="text-slate-900">{{ object }}</strong>? This action cannot be undone.
+        </p>
+
+        <form method="post" class="mt-6 flex items-center justify-center gap-3">
+            {% csrf_token %}
+            <a href="{% url back_url %}" class="btn-secondary">Cancel</a>
+            <button type="submit"
+                    class="px-4 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition cursor-pointer">
+                Yes, Delete
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

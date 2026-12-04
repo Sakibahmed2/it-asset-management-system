@@ -1,0 +1,55 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Service Locations — IT Asset Management{% endblock %}
+{% block page_title %}Service Locations &amp; Vendors{% endblock %}
+
+{% block content %}
+<div class="card-panel overflow-hidden">
+    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+            <h3 class="font-semibold text-slate-900">All Service Locations</h3>
+            <p class="text-xs text-slate-500">Offices, warehouses, and repair centers</p>
+        </div>
+        <a href="{% url 'location_create' %}" class="btn-primary">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Location
+        </a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-3">Location Name</th>
+                    <th class="px-5 py-3">Phone</th>
+                    <th class="px-5 py-3">Email</th>
+                    <th class="px-5 py-3">Address</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for loc in locations %}
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5 font-medium text-slate-900">{{ loc.service_location_name }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ loc.phone_number }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ loc.email|default:"—" }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ loc.address|default:"—" }}</td>
+                        <td class="px-5 py-3.5">
+                            {% if loc.is_active %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>
+                            {% else %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 text-right space-x-3">
+                            <a href="{% url 'location_edit' loc.pk %}" class="text-brand-600 hover:underline text-xs font-medium">Edit</a>
+                            <a href="{% url 'location_delete' loc.pk %}" class="text-red-600 hover:underline text-xs font-medium">Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">No service locations found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

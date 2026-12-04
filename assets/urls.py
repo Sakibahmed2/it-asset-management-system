@@ -1,7 +1,61 @@
 from django.urls import path
 from . import views
 
-
 urlpatterns = [
-    path('', views.dashboard, name='dashboard')
+    path("", views.dashboard, name="dashboard"),
+    # Categories & Asset Types
+    path("setup/categories/", views.category_type_list, name="category_type_list"),
+    path("setup/categories/new/", views.category_create, name="category_create"),
+    path("setup/categories/<int:pk>/edit/", views.category_edit, name="category_edit"),
+    path(
+        "setup/categories/<int:pk>/delete/",
+        views.category_delete,
+        name="category_delete",
+    ),
+    path("setup/types/new/", views.asset_type_create, name="asset_type_create"),
+    path("setup/types/<int:pk>/edit/", views.asset_type_edit, name="asset_type_edit"),
+    path(
+        "setup/types/<int:pk>/delete/",
+        views.asset_type_delete,
+        name="asset_type_delete",
+    ),
+    # Service Locations
+    path("setup/locations/", views.location_list, name="location_list"),
+    path("setup/locations/new/", views.location_create, name="location_create"),
+    path("setup/locations/<int:pk>/edit/", views.location_edit, name="location_edit"),
+    path(
+        "setup/locations/<int:pk>/delete/",
+        views.location_delete,
+        name="location_delete",
+    ),
+    # Departments
+    path("organization/departments/", views.department_list, name="department_list"),
+    path(
+        "organization/departments/new/",
+        views.department_create,
+        name="department_create",
+    ),
+    path(
+        "organization/departments/<int:pk>/edit/",
+        views.department_edit,
+        name="department_edit",
+    ),
+    path(
+        "organization/departments/<int:pk>/delete/",
+        views.department_delete,
+        name="department_delete",
+    ),
+    # Employees
+    path("organization/employees/", views.employee_list, name="employee_list"),
+    path("organization/employees/new/", views.employee_create, name="employee_create"),
+    path(
+        "organization/employees/<int:pk>/edit/",
+        views.employee_edit,
+        name="employee_edit",
+    ),
+    path(
+        "organization/employees/<int:pk>/delete/",
+        views.employee_delete,
+        name="employee_delete",
+    ),
 ]

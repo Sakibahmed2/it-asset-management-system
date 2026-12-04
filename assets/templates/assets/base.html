@@ -41,19 +41,24 @@
                 </a>
 
                 <p class="px-3 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Organization &amp; Setup</p>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+               <p class="px-3 pt-4 text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Organization &amp; Setup</p>
+                <a href="{% url 'employee_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'employee' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="users" class="w-4 h-4"></i>
                     Employees
                 </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                <a href="{% url 'department_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'department' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="building-2" class="w-4 h-4"></i>
                     Departments
                 </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                <a href="{% url 'category_type_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'category' in request.resolver_match.url_name or 'asset_type' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="tags" class="w-4 h-4"></i>
                     Categories &amp; Types
                 </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                <a href="{% url 'location_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'location' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="map-pin" class="w-4 h-4"></i>
                     Service Locations
                 </a>

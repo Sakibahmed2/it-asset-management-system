@@ -1,0 +1,55 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Employees — IT Asset Management{% endblock %}
+{% block page_title %}Employees Directory{% endblock %}
+
+{% block content %}
+<div class="card-panel overflow-hidden">
+    <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+        <div>
+            <h3 class="font-semibold text-slate-900">Company Employees</h3>
+            <p class="text-xs text-slate-500">Staff members eligible for asset assignments</p>
+        </div>
+        <a href="{% url 'employee_create' %}" class="btn-primary">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Employee
+        </a>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-3">Full Name</th>
+                    <th class="px-5 py-3">Email</th>
+                    <th class="px-5 py-3">Department</th>
+                    <th class="px-5 py-3">Job Title</th>
+                    <th class="px-5 py-3">Status</th>
+                    <th class="px-5 py-3 text-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for emp in employees %}
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5 font-medium text-slate-900">{{ emp.full_name }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ emp.email }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ emp.department.department_name }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ emp.job_title|default:"—" }}</td>
+                        <td class="px-5 py-3.5">
+                            {% if emp.is_active %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>
+                            {% else %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 text-right space-x-3">
+                            <a href="{% url 'employee_edit' emp.pk %}" class="text-brand-600 hover:underline text-xs font-medium">Edit</a>
+                            <a href="{% url 'employee_delete' emp.pk %}" class="text-red-600 hover:underline text-xs font-medium">Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">No employees added yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

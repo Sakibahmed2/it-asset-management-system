@@ -13,8 +13,8 @@ class ThemeFormMixin:
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.field.values():
-            if isinstance(field.widget, forms.CheckboxInput()):
+        for field in self.fields.values():
+            if isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.update(
                     {
                         "class": "w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600"
@@ -26,7 +26,7 @@ class ThemeFormMixin:
 
 class AssetTypeCategoryForm(ThemeFormMixin, forms.ModelForm):
     class Meta:
-        model = "AssetTypeCategory"
+        model = AssetTypeCategory
         fields = ["asset_type_category_name", "is_active"]
         labels = {
             "asset_type_category_name": "Category Name",

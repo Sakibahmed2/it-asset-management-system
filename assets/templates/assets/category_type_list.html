@@ -1,0 +1,90 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Categories &amp; Types — IT Asset Management{% endblock %}
+{% block page_title %}Categories &amp; Asset Types{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Left Card: Categories -->
+    <div class="card-panel overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h3 class="font-semibold text-slate-900">Asset Categories</h3>
+                <p class="text-xs text-slate-500">Top-level equipment groups</p>
+            </div>
+            <a href="{% url 'category_create' %}" class="btn-primary !py-2 !px-3 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Category
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3">Name</th>
+                        <th class="px-5 py-3">Status</th>
+                        <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for cat in categories %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 font-medium text-slate-900">{{ cat.asset_type_category_name }}</td>
+                            <td class="px-5 py-3.5">
+                                {% if cat.is_active %}
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>
+                                {% else %}
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-5 py-3.5 text-right space-x-2">
+                                <a href="{% url 'category_edit' cat.pk %}" class="text-brand-600 hover:underline text-xs font-medium">Edit</a>
+                                <a href="{% url 'category_delete' cat.pk %}" class="text-red-600 hover:underline text-xs font-medium">Delete</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="px-5 py-8 text-center text-slate-400">No categories added yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Right Card: Asset Types -->
+    <div class="card-panel overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h3 class="font-semibold text-slate-900">Asset Types</h3>
+                <p class="text-xs text-slate-500">Specific hardware models &amp; classifications</p>
+            </div>
+            <a href="{% url 'asset_type_create' %}" class="btn-primary !py-2 !px-3 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Type
+            </a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                    <tr>
+                        <th class="px-5 py-3">Type Name</th>
+                        <th class="px-5 py-3">Category</th>
+                        <th class="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in asset_types %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-5 py-3.5 font-medium text-slate-900">{{ item.asset_type_name }}</td>
+                            <td class="px-5 py-3.5 text-slate-600">{{ item.category.asset_type_category_name }}</td>
+                            <td class="px-5 py-3.5 text-right space-x-2">
+                                <a href="{% url 'asset_type_edit' item.pk %}" class="text-brand-600 hover:underline text-xs font-medium">Edit</a>
+                                <a href="{% url 'asset_type_delete' item.pk %}" class="text-red-600 hover:underline text-xs font-medium">Delete</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="px-5 py-8 text-center text-slate-400">No asset types added yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
