@@ -498,3 +498,28 @@ def maintenance_list(request):
             "status_filter": status_filter,
         },
     )
+
+
+@login_required
+def maintenance_create(request):
+    form = MaintenanceLogForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            log = form.save()
+            _sync_asset_maintenance_status(log)
+
+        messages.success(
+            request, f"Maintenance ticket logged for [{log.asset.asset_tag}]."
+        )
+        return redirect("maintenance_list")
+
+    return render(
+        request,
+        "assets/master_form.html",
+        {
+            "form": form,
+            "title": "Log Maintenance / Repair Ticket",
+            "subtitle": "Record hardware issues, repair vendor details, and service costs.",
+            "back_url": "maintenance_list",
+        },
+    )
