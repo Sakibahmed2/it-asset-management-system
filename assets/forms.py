@@ -167,3 +167,28 @@ class AssetAssignmentForm(ThemeFormMixin, forms.ModelForm):
             self.fields["employee"].queryset = Employee.objects.filter(
                 is_active=True
             ).select_related("department")
+
+
+class AssetReturnForm(ThemeFormMixin, forms.ModelForm):
+    POST_RETURN_STATUS_CHOICE = [
+        (Asset.StatusChoices.AVAILABLE, "Available (Ready for re-assignment)"),
+        (Asset.StatusChoices.DAMAGED, "Damaged (Needs inspection/repair)"),
+        (Asset.StatusChoices.IN_REPAIR, "In Repair (Send directly to maintenance)"),
+    ]
+    asset_status_after_return = forms.ChoiceField(
+        choices=POST_RETURN_STATUS_CHOICE,
+        initial=Asset.StatusChoices.AVAILABLE,
+        label="Update Asset Status To",
+    )
+
+    class Meta:
+        model = AssetAssignment
+        fields = ["condition_on_return"]
+        labels = {
+            "condition_on_return": "Condition Upon Return",
+        }
+        widgets = {
+            "condition_on_return": forms.TextInput(
+                attrs={"placeholder": "e.g., Good - Minor scratches on lid"}
+            ),
+        }
