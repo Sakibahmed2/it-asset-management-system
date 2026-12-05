@@ -6,6 +6,8 @@ from .models import (
     Department,
     Employee,
     Asset,
+    AssetAssignment,
+    MaintenanceLog,
 )
 
 
@@ -132,3 +134,36 @@ class EmployeeForm(ThemeFormMixin, forms.ModelForm):
             "job_title": "Job Title",
             "is_active": "Active Employee",
         }
+
+
+class AssetAssignmentForm(ThemeFormMixin, forms.ModelForm):
+    class Meta:
+        model = AssetAssignment
+        fields = [
+            "asset",
+            "employee",
+            "expected_return_date",
+            "condition_on_assign",
+        ]
+        labels = {
+            "asset": "Select Available Asset",
+            "employee": "Assign To Employee",
+            "expected_return_date": "Expected Return Date (Optional)",
+            "condition_on_assign": "Condition Upon Handover",
+        }
+        widgets = {
+            "expected_return_date": forms.DateInput(attrs={"type": "date"}),
+            "condition_on_assign": forms.TextInput(
+                attrs={"placeholder": "e.g., Good - Charger & bag included"}
+            ),
+        }
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields["asset"].queryset = Asset.objects.filter(
+                status=Asset.StatusChoices.AVAILABLE
+            )
+
+            self.fields["employee"].queryset = Employee.objects.filter(
+                is_active=True
+            ).select_related("department")
