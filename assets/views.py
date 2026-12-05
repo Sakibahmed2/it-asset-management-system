@@ -394,3 +394,29 @@ def assignment_list(request):
             "status_filter": status_filter,
         },
     )
+
+
+@login_required
+def assignment_create(request):
+    form = AssetAssignmentForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            assignment = form.save()
+            asset = assignment.asset
+            asset.status = Asset.StatusChoices.ASSIGNED
+            asset.save(update_fields=["status", "updated_at"])
+        messages.success(
+            request,
+            f"Asset [{asset.asset_tag}] assigned to {assignment.employee.full_name}.",
+        )
+        return redirect("assignment_list")
+    return render(
+        request,
+        "assets/master_form.html",
+        {
+            "form": form,
+            "title": "Check-Out Asset to Employee",
+            "subtitle": "Select an available asset and assign custody to an active staff member.",
+            "back_url": "assignment_list",
+        },
+    )
