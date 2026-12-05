@@ -461,3 +461,23 @@ def assignment_return(request, pk):
     )
 
 
+# ==== Maintenance & Repairs ====
+
+
+def _sync_asset_maintenance_status(log):
+    """Automatically keeps Asset.status in sync with MaintenanceLog status."""
+
+    asset = log.asset
+    if log.status in [
+        MaintenanceLog.MaintenanceStatus.SCHEDULED,
+        MaintenanceLog.MaintenanceStatus.IN_PROGRESS,
+    ]:
+        if asset.status != Asset.StatusChoices.IN_REPAIR:
+            asset.status = Asset.StatusChoices.IN_REPAIR
+            asset.save(update_fields=["status", "updated_at"])
+    elif log.status == MaintenanceLog.MaintenanceStatus.COMPLETED:
+        if asset.status == Asset.StatusChoices.IN_REPAIR:
+            asset.status = Asset.StatusChoices.AVAILABLE
+            asset.save(update_fields=["status", "updated_at"])
+
+
