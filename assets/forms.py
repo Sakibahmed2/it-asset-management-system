@@ -192,3 +192,42 @@ class AssetReturnForm(ThemeFormMixin, forms.ModelForm):
                 attrs={"placeholder": "e.g., Good - Minor scratches on lid"}
             ),
         }
+
+
+class MaintenanceLogForm(ThemeFormMixin, forms.ModelForm):
+    class Meta:
+        model = MaintenanceLog
+        fields = [
+            "asset",
+            "service_location",
+            "maintenance_date",
+            "completion_date",
+            "cost",
+            "status",
+            "issue_description",
+        ]
+        labels = {
+            "asset": "Hardware / Asset",
+            "service_location": "Repair Vendor / Service Center",
+            "maintenance_date": "Reported / Maintenance Date",
+            "completion_date": "Completion Date (Optional)",
+            "cost": "Repair Cost",
+            "status": "Ticket Status",
+            "issue_description": "Issue Description & Work Notes",
+        }
+        widgets = {
+            "maintenance_date": forms.DateInput(attrs={"type": "date"}),
+            "completion_date": forms.DateInput(attrs={"type": "date"}),
+            "issue_description": forms.Textarea(attrs={"rows": 3}),
+        }
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.fields["asset"].queryset = Asset.objects.exclude(
+                status__in=[Asset.StatusChoices.RETIRED, Asset.StatusChoices.LOST]
+            )
+            self.fields["service_location"].queryset = ServiceLocation.objects.filter(
+                is_active=True
+            )
+
+            
