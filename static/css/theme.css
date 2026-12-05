@@ -2,24 +2,48 @@
    CENTRAL THEME PALETTE (OKLCH)
    Change these variables to re-theme the entire application
    ========================================================= */
+/* =========================================================
+   ITAMS — OBSIDIAN COPPER
+   Hybrid Luxury Enterprise Design System
+   ========================================================= */
+
 :root {
-  /* Primary Brand Colors (Default: Deep Cobalt Blue) */
-  --color-brand-50: oklch(0.96 0.02 255);
-  --color-brand-100: oklch(0.92 0.04 255);
-  --color-brand-500: oklch(0.55 0.17 255);
-  --color-brand-600: oklch(0.45 0.16 255);
-  --color-brand-700: oklch(0.38 0.15 255);
+  /* BRAND — Burnt Copper */
+  --color-brand-50: oklch(0.97 0.015 48);
+  --color-brand-100: oklch(0.93 0.035 48);
+  --color-brand-500: oklch(0.62 0.105 43);
+  --color-brand-600: oklch(0.55 0.115 42);
+  --color-brand-700: oklch(0.46 0.105 40);
 
-  /* Layout Surfaces */
-  --color-sidebar: oklch(0.21 0.03 255);
-  --color-sidebar-hover: oklch(0.28 0.04 255);
-  --color-surface: oklch(0.97 0.005 255);
+  /* LAYOUT SURFACES */
+  --color-sidebar: oklch(0.22 0.012 35);
+  --color-sidebar-hover: oklch(0.29 0.018 35);
+  --color-surface: oklch(0.965 0.008 65);
   --color-card: oklch(1 0 0);
-  --color-border: oklch(0.9 0.01 255);
+  --color-border: oklch(0.91 0.012 55);
 
-  /* Typography */
-  --color-text-main: oklch(0.23 0.02 255);
-  --color-text-muted: oklch(0.52 0.02 255);
+  /* SIDEBAR TYPOGRAPHY */
+  --color-sidebar-text: oklch(0.91 0.008 60);
+  --color-sidebar-muted: oklch(0.67 0.012 50);
+
+  /* MAIN TYPOGRAPHY */
+  --color-text-main: oklch(0.25 0.012 40);
+  --color-text-muted: oklch(0.53 0.015 45);
+
+  /* ADDITIONAL ACCENTS */
+  --color-accent: oklch(0.68 0.075 75);
+  --color-accent-soft: oklch(0.95 0.025 75);
+
+  /* INTERACTIVE ELEMENTS */
+  --color-card-hover: oklch(0.985 0.006 55);
+  --color-input-bg: oklch(1 0 0);
+  --color-ring: oklch(0.72 0.09 43);
+
+  /* STATUS COLORS */
+  --color-success: oklch(0.55 0.12 155);
+  --color-warning: oklch(0.72 0.13 75);
+  --color-danger: oklch(0.56 0.18 25);
+  --color-info: oklch(0.57 0.1 240);
 }
 
 /* =========================================================
