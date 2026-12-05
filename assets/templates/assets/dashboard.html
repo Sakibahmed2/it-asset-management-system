@@ -1,14 +1,316 @@
 {% extends 'assets/base.html' %}
 
-{% block title %}Dashboard — IT Asset Management{% endblock %}
+{% block title %}Executive Dashboard — IT Asset Management{% endblock %}
 
-{% block page_title %}Dashboard{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
 
 {% block content %}
-<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-    <h3 class="text-base font-semibold text-slate-900">Welcome back, {{ request.user.username }}!</h3>
-    <p class="text-sm text-slate-500 mt-1">
-        Authentication and the Tailwind CSS base layout are active. Next up: Milestone 3 (Master Data CRUD).
-    </p>
+<!-- Quick Action Bar -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+    <div>
+        <h3 class="text-base font-semibold text-slate-900">IT Operations Overview</h3>
+        <p class="text-xs text-slate-500">Real-time hardware utilization, custody tracking, and repair spend</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+        <a href="{% url 'asset_create' %}" class="btn-secondary !py-2 !px-3.5 !text-xs">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Register Asset
+        </a>
+        <a href="{% url 'maintenance_create' %}" class="btn-secondary !py-2 !px-3.5 !text-xs">
+            <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Log Repair
+        </a>
+        <a href="{% url 'assignment_create' %}" class="btn-primary !py-2 !px-3.5 !text-xs">
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Check-Out Asset
+        </a>
+    </div>
 </div>
+
+<!-- 4 KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+    <!-- KPI 1: Total Assets -->
+    <div class="card-panel p-5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Hardware</span>
+            <div class="w-9 h-9 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
+                <i data-lucide="laptop" class="w-4 h-4"></i>
+            </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+            <p class="text-2xl font-bold text-slate-900">{{ total_assets }}</p>
+            <span class="text-xs text-slate-500">Value: <strong class="text-slate-700">{{ total_inventory_value|floatformat:0 }}</strong></span>
+        </div>
+    </div>
+
+    <!-- KPI 2: Available -->
+    <div class="card-panel p-5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Available Stock</span>
+            <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+            <p class="text-2xl font-bold text-emerald-600">{{ available_assets }}</p>
+            <a href="{% url 'asset_list' %}?status=Available" class="text-xs text-brand-600 hover:underline">View ready &rarr;</a>
+        </div>
+    </div>
+
+    <!-- KPI 3: Assigned -->
+    <div class="card-panel p-5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Assigned Units</span>
+            <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+            <p class="text-2xl font-bold text-blue-600">{{ assigned_assets }}</p>
+            <span class="text-xs text-slate-500">{{ active_employees_count }} active staff</span>
+        </div>
+    </div>
+
+    <!-- KPI 4: In Repair & Maintenance Spend -->
+    <div class="card-panel p-5">
+        <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">In Repair</span>
+            <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i data-lucide="wrench" class="w-4 h-4"></i>
+            </div>
+        </div>
+        <div class="mt-3 flex items-baseline justify-between">
+            <p class="text-2xl font-bold text-amber-600">{{ in_repair_assets }}</p>
+            <span class="text-xs text-slate-500">Spend: <strong class="text-slate-700">{{ total_maintenance_cost|floatformat:0 }}</strong></span>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+    <!-- Doughnut Chart: Status Distribution -->
+    <div class="card-panel p-6 lg:col-span-5 flex flex-col">
+        <div class="mb-4">
+            <h4 class="font-semibold text-slate-900 text-sm">Fleet Status Breakdown</h4>
+            <p class="text-xs text-slate-500">Current operational state across all assets</p>
+        </div>
+        <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+            <canvas id="statusChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Bar Chart: Assets by Category -->
+    <div class="card-panel p-6 lg:col-span-7 flex flex-col">
+        <div class="mb-4">
+            <h4 class="font-semibold text-slate-900 text-sm">Hardware Distribution by Category</h4>
+            <p class="text-xs text-slate-500">Total registered units per equipment group</p>
+        </div>
+        <div class="relative flex-1 min-h-[240px]">
+            <canvas id="categoryChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Operational Action Feeds -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- Active Assignments Feed -->
+    <div class="card-panel overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h4 class="font-semibold text-slate-900 text-sm">Recent Active Check-Outs</h4>
+                <p class="text-xs text-slate-500">Hardware currently in employee custody</p>
+            </div>
+            <a href="{% url 'assignment_list' %}" class="text-xs font-medium text-brand-600 hover:underline">View all</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-2.5">Asset</th>
+                        <th class="px-4 py-2.5">Holder</th>
+                        <th class="px-4 py-2.5 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for item in recent_assignments %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-4 py-3">
+                                <a href="{% url 'asset_detail' item.asset.pk %}" class="font-mono font-semibold text-brand-600 hover:underline">
+                                    {{ item.asset.asset_tag }}
+                                </a>
+                                <div class="text-slate-800 font-medium">{{ item.asset.asset_name }}</div>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="font-medium text-slate-900">{{ item.employee.full_name }}</div>
+                                <div class="text-slate-500">{{ item.employee.department.department_name }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <a href="{% url 'assignment_return' item.pk %}" class="text-slate-700 hover:text-brand-600 font-medium underline">
+                                    Check-In
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">No active check-outs right now.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Open Maintenance Queue -->
+    <div class="card-panel overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+            <div>
+                <h4 class="font-semibold text-slate-900 text-sm">Open Maintenance &amp; Repairs</h4>
+                <p class="text-xs text-slate-500">Scheduled and in-progress service tickets</p>
+            </div>
+            <a href="{% url 'maintenance_list' %}" class="text-xs font-medium text-brand-600 hover:underline">View all</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                    <tr>
+                        <th class="px-4 py-2.5">Asset</th>
+                        <th class="px-4 py-2.5">Issue</th>
+                        <th class="px-4 py-2.5">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for log in open_maintenance %}
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-4 py-3">
+                                <a href="{% url 'asset_detail' log.asset.pk %}" class="font-mono font-semibold text-brand-600 hover:underline">
+                                    {{ log.asset.asset_tag }}
+                                </a>
+                                <div class="text-slate-800 font-medium">{{ log.asset.asset_name }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">{{ log.issue_description|truncatechars:42 }}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full font-medium
+                                    {% if log.status == 'In_Progress' %}bg-amber-50 text-amber-700{% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ log.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">All maintenance tickets are resolved!</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Warranty Expirations -->
+<div class="card-panel overflow-hidden">
+    <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+            <h4 class="font-semibold text-slate-900 text-sm">Upcoming Warranty Expirations (Next 90 Days)</h4>
+            <p class="text-xs text-slate-500">Hardware coverage expiring soon</p>
+        </div>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-2.5">Asset Tag</th>
+                    <th class="px-5 py-2.5">Hardware Name</th>
+                    <th class="px-5 py-2.5">Type</th>
+                    <th class="px-5 py-2.5">Warranty Expires</th>
+                    <th class="px-5 py-2.5">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for asset in expiring_warranties %}
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3 font-mono font-semibold">
+                            <a href="{% url 'asset_detail' asset.pk %}" class="text-brand-600 hover:underline">{{ asset.asset_tag }}</a>
+                        </td>
+                        <td class="px-5 py-3 font-medium text-slate-900">{{ asset.asset_name }}</td>
+                        <td class="px-5 py-3 text-slate-600">{{ asset.asset_type.asset_type_name }}</td>
+                        <td class="px-5 py-3 font-medium text-amber-700">{{ asset.warranty_expire|date:"M d, Y" }}</td>
+                        <td class="px-5 py-3 text-slate-600">{{ asset.get_status_display }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">No warranties expiring within the next 90 days.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const brandColor = getComputedStyle(document.documentElement).getPropertyValue('--color-brand-600').trim() || '#2563eb';
+
+    // 1. Asset Status Doughnut Chart
+    const statusLabels = {{ status_labels_json|safe }};
+    const statusCounts = {{ status_counts_json|safe }};
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: statusLabels,
+            datasets: [{
+                data: statusCounts,
+                backgroundColor: [
+                    '#2563eb', // Assigned
+                    '#10b981', // Available
+                    '#ef4444', // Damaged
+                    '#f59e0b', // In Repair
+                    '#64748b', // Lost / Retired
+                    '#94a3b8'
+                ],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 12, padding: 14, font: { size: 12 } }
+                }
+            }
+        }
+    });
+
+    // 2. Category Breakdown Bar Chart
+    const categoryLabels = {{ category_labels_json|safe }};
+    const categoryCounts = {{ category_counts_json|safe }};
+
+    new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: {
+            labels: categoryLabels,
+            datasets: [{
+                label: 'Assets',
+                data: categoryCounts,
+                backgroundColor: brandColor,
+                borderRadius: 6,
+                maxBarThickness: 38
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, precision: 0 },
+                    grid: { color: '#f1f5f9' }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+</script>
 {% endblock %}

@@ -62,7 +62,7 @@ def dashboard(request):
 
     # 3. Chart 2 Data: Assets by category
     category_qs = (
-        AssetTypeCategory.objects.annotate(asset_count=Count("asset_type__assets"))
+        AssetTypeCategory.objects.annotate(asset_count=Count("asset_types__assets"))
         .filter(asset_count__gt=0)
         .order_by("-asset_count")
     )
@@ -74,13 +74,13 @@ def dashboard(request):
         AssetAssignment.objects.select_related(
             "asset", "employee", "employee__department"
         )
-        .filter(returned_data__isnull=True)
+        .filter(returned_date__isnull=True)
         .order_by("-assigned_date")[:5]
     )
     open_maintenance = (
         MaintenanceLog.objects.select_related("asset", "service_location")
         .exclude(status=MaintenanceLog.MaintenanceStatus.COMPLETED)
-        .order_by("maintenance_data")[:5]
+        .order_by("maintenance_date")[:5]
     )
     expiring_warranties = (
         Asset.objects.select_related("asset_type")
