@@ -523,3 +523,47 @@ def maintenance_create(request):
             "back_url": "maintenance_list",
         },
     )
+
+
+@login_required
+def maintenance_edit(request, pk):
+    log = get_object_or_404(MaintenanceLog, pk=pk)
+    form = MaintenanceLogForm(request.POST or None, instance=log)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            updated_log = form.save()
+            _sync_asset_maintenance_status(updated_log)
+
+        messages.success(
+            request, f"Maintenance ticket #{updated_log.maintenance_id} updated."
+        )
+        return redirect("maintenance_list")
+
+    return render(
+        request,
+        "assets/master_form.html",
+        {
+            "form": form,
+            "title": f"Update Maintenance Ticket #{log.maintenance_id}",
+            "subtitle": f"Asset: [{log.asset.asset_tag}] {log.asset.asset_name}",
+            "back_url": "maintenance_list",
+        },
+    )
+
+
+@login_required
+def maintenance_complete(request, pk):
+    log = get_object_or_404(MaintenanceLog.objects.select_related("asset"), pk=pk)
+    if request.method == "POST":
+        with transaction.atomic():
+            log.status = MaintenanceLog.MaintenanceStatus.COMPLETED
+            if not log.completion_date:
+                log.completion_date = timezone.localdate()
+            log.save()
+            _sync_asset_maintenance_status(log)
+
+        messages.success(
+            request,
+            f"Maintenance #{log.maintenance_id} completed. [{log.asset.asset_tag}] is now Available.",
+        )
+    return redirect("maintenance_list")
