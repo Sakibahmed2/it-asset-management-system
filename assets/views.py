@@ -2,6 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import ProtectedError, Q
+from django.db import transaction
+from django.utils import timezone
 
 from .models import (
     AssetTypeCategory,
@@ -10,6 +12,8 @@ from .models import (
     Department,
     Employee,
     Asset,
+    AssetAssignment,
+    MaintenanceLog,
 )
 from .forms import (
     AssetTypeCategoryForm,
@@ -18,6 +22,8 @@ from .forms import (
     DepartmentForm,
     EmployeeForm,
     AssetForm,
+    AssetAssignmentForm,
+    MaintenanceLogForm,
 )
 
 
@@ -363,3 +369,28 @@ def employee_edit(request, pk):
 def employee_delete(request, pk):
     obj = get_object_or_404(Employee, pk=pk)
     return _handle_master_delete(request, obj, "Employee", "employee_list")
+
+
+# ==== Asset Assignment ====
+
+
+@login_required
+def assignment_list(request):
+    status_filter = request.GET.get("status", "active")
+    assignments = AssetAssignment.objects.select_related(
+        "asset", "asset__asset_type", "employee", "employee__department"
+    ).all()
+
+    if status_filter == "active":
+        assignments = assignments.filter(returned_date__isnull=True)
+    elif status_filter == "returned":
+        assignments = assignments.filter(returned_date__isnull=False)
+
+    return render(
+        request,
+        "assets/assignment_list.html",
+        {
+            "assignments": assignments,
+            "status_filter": status_filter,
+        },
+    )
