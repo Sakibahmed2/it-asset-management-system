@@ -420,3 +420,44 @@ def assignment_create(request):
             "back_url": "assignment_list",
         },
     )
+
+
+@login_required
+def assignment_return(request, pk):
+    assignment = get_object_or_404(
+        AssetAssignment.objects.select_related("asset", "employee"), pk=pk
+    )
+
+    if assignment.returned_date is not None:
+        messages.warning(request, "This asset has already returned")
+        return redirect("assignment_list")
+
+    form = AssetAssignmentForm(request.POST or None, instance=assignment)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            returned_assignment = form.save(commit=False)
+            returned_assignment.returned_date = timezone.now()
+            returned_assignment.save()
+
+            asset = returned_assignment.asset
+            asset.status = form.cleaned_data["asset_status_after_return"]
+            asset.save(update_fields=["status", "updated_at"])
+
+        messages.success(
+            request,
+            f"Asset [{asset.asset_tag}] checked in and marked as {asset.get_status_display()}.",
+        )
+        return redirect("assignment_list")
+
+    return render(
+        request,
+        "assets/master_form.html",
+        {
+            "form": form,
+            "title": f"Check-In / Return [{assignment.asset.asset_tag}]",
+            "subtitle": f"Returning {assignment.asset.asset_name} from {assignment.employee.full_name}.",
+            "back_url": "assignment_list",
+        },
+    )
+
+
