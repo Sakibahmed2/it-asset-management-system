@@ -24,6 +24,7 @@ from .forms import (
     AssetForm,
     AssetAssignmentForm,
     MaintenanceLogForm,
+    AssetReturnForm,
 )
 
 
@@ -429,10 +430,10 @@ def assignment_return(request, pk):
     )
 
     if assignment.returned_date is not None:
-        messages.warning(request, "This asset has already returned")
+        messages.warning(request, "This asset has already been returned.")
         return redirect("assignment_list")
 
-    form = AssetAssignmentForm(request.POST or None, instance=assignment)
+    form = AssetReturnForm(request.POST or None, instance=assignment)
     if request.method == "POST" and form.is_valid():
         with transaction.atomic():
             returned_assignment = form.save(commit=False)
