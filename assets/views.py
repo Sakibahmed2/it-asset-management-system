@@ -481,3 +481,20 @@ def _sync_asset_maintenance_status(log):
             asset.save(update_fields=["status", "updated_at"])
 
 
+@login_required
+def maintenance_list(request):
+    status_filter = request.GET.get("status", "").strip()
+    logs = MaintenanceLog.objects.select_related("asset", "service_location").all()
+
+    if status_filter:
+        logs = logs.filter(status=status_filter)
+
+    return render(
+        request,
+        "assets/maintenance_list.html",
+        {
+            "logs": logs,
+            "status_choices": MaintenanceLog.MaintenanceStatus.choices,
+            "status_filter": status_filter,
+        },
+    )
