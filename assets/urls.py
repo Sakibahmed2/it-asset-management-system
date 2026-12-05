@@ -59,11 +59,24 @@ urlpatterns = [
         name="employee_delete",
     ),
     # Assets Inventory
-    path('assets/', views.asset_list, name='asset_list'),
-    path('assets/new', views.asset_create, name='asset_create'),
-    path('assets/<int:pk>/', views.asset_detail, name='asset_detail'),
-    path('assets/<int:pk>/edit/', views.asset_edit, name='asset_edit'),
-    path('assets/<int:pk>/delete/', views.asset_delete, name='asset_delete')
+    path("assets/", views.asset_list, name="asset_list"),
+    path("assets/new", views.asset_create, name="asset_create"),
+    path("assets/<int:pk>/", views.asset_detail, name="asset_detail"),
+    path("assets/<int:pk>/edit/", views.asset_edit, name="asset_edit"),
+    path("assets/<int:pk>/delete/", views.asset_delete, name="asset_delete"),
+    # Asset Assignments
+    path("assignments/", views.assignment_list, name="assignment_list"),
+    path("assignments/new", views.assignment_create, name="assignment_create"),
+    path(
+        "assignments/<int:pk>/return", views.assignment_return, name="assignment_return"
+    ),
+    # Maintenance Logs
+    path("maintenance/", views.maintenance_list, name="maintenance_list"),
+    path("maintenance/new", views.maintenance_create, name="maintenance_create"),
+    path("maintenance/<int:pk>/edit/", views.maintenance_edit, name="maintenance_edit"),
+    path(
+        "maintenance/<int:pk>/complete/",
+        views.maintenance_complete,
+        name="maintenance_complete",
+    ),
 ]
-
-
