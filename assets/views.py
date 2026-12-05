@@ -1,9 +1,11 @@
+import json
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from django.db.models import ProtectedError, Q
+from django.db.models import ProtectedError, Q, Sum, Count
 from django.db import transaction
 from django.utils import timezone
+from datetime import timedelta
 
 from .models import (
     AssetTypeCategory,
@@ -30,7 +32,86 @@ from .forms import (
 
 @login_required
 def dashboard(request):
-    return render(request, "assets/dashboard.html")
+    today = timezone.localdate()
+
+    # 1. Top KPI summary metrics
+    total_assets = Asset.objects.count()
+    available_assets = Asset.objects.filter(status=Asset.StatusChoices.AVAILABLE).count()
+    assigned_assets = Asset.objects.filter(status=Asset.StatusChoices.ASSIGNED).count()
+    in_repair_assets = Asset.objects.filter(status=Asset.StatusChoices.IN_REPAIR).count()
+
+    total_inventory_value = (
+        Asset.objects.aggregate(total=Sum("purchase_cost"))["total"] or 0
+    )
+    total_maintenance_cost = (
+        MaintenanceLog.objects.aggregate(total=Sum("cost"))["total"] or 0
+    )
+    active_employees_count = Employee.objects.filter(is_active=True).count()
+
+    # 2. Chart 1 Data: Asset status distribution
+    status_display_map = dict(Asset.StatusChoices.choices)
+    status_qs = (
+        Asset.objects.values("status")
+        .annotate(count=Count("asset_id"))
+        .order_by("status")
+    )
+    status_labels = [
+        status_display_map.get(row["status"], row["status"]) for row in status_qs
+    ]
+    status_counts = [row["count"] for row in status_qs]
+
+    # 3. Chart 2 Data: Assets by category
+    category_qs = (
+        AssetTypeCategory.objects.annotate(asset_count=Count("asset_type__assets"))
+        .filter(asset_count__gt=0)
+        .order_by("-asset_count")
+    )
+    category_labels = [cat.asset_type_category_name for cat in category_qs]
+    category_counts = [cat.asset_count for cat in category_qs]
+
+    # 4. Operational feeds
+    recent_assignments = (
+        AssetAssignment.objects.select_related(
+            "asset", "employee", "employee__department"
+        )
+        .filter(returned_data__isnull=True)
+        .order_by("-assigned_date")[:5]
+    )
+    open_maintenance = (
+        MaintenanceLog.objects.select_related("asset", "service_location")
+        .exclude(status=MaintenanceLog.MaintenanceStatus.COMPLETED)
+        .order_by("maintenance_data")[:5]
+    )
+    expiring_warranties = (
+        Asset.objects.select_related("asset_type")
+        .filter(
+            warranty_expire__isnull=False,
+            warranty_expire__gte=today,
+            warranty_expire__lte=today + timedelta(days=90),
+        )
+        .exclude(status__in=[Asset.StatusChoices.RETIRED, Asset.StatusChoices.LOST])
+        .order_by("warranty_expire")[:5]
+    )
+    return render(
+        request,
+        "assets/dashboard.html",
+        {
+            "total_assets": total_assets,
+            "available_assets": available_assets,
+            "assigned_assets": assigned_assets,
+            "in_repair_assets": in_repair_assets,
+            "total_inventory_value": total_inventory_value,
+            "total_maintenance_cost": total_maintenance_cost,
+            "active_employees_count": active_employees_count,
+            "status_labels_json": json.dumps(status_labels),
+            "status_counts_json": json.dumps(status_counts),
+            "category_labels_json": json.dumps(category_labels),
+            "category_counts_json": json.dumps(category_counts),
+            "recent_assignments": recent_assignments,
+            "open_maintenance": open_maintenance,
+            "expiring_warranties": expiring_warranties,
+        },
+    )
 
 
 # ===== Helpers for CRUD ===== #
