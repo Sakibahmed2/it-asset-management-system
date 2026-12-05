@@ -32,11 +32,13 @@
                     <i data-lucide="laptop" class="w-4 h-4"></i>
                     Assets Inventory
                 </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                <a href="{% url 'assignment_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'assignment' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
                     Assignments
                 </a>
-                <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-sidebar-hover hover:text-white transition">
+                <a href="{% url 'maintenance_list' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'maintenance' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
                     <i data-lucide="wrench" class="w-4 h-4"></i>
                     Maintenance Logs
                 </a>

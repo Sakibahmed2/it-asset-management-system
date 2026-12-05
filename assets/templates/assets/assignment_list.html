@@ -1,0 +1,89 @@
+{% extends 'assets/base.html' %}
+
+{% block title %}Asset Assignments — IT Asset Management{% endblock %}
+{% block page_title %}Asset Assignments (Check-Out &amp; Check-In){% endblock %}
+
+{% block content %}
+<div class="card-panel overflow-hidden">
+    <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <!-- Filter Tabs -->
+        <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-medium self-start">
+            <a href="?status=active"
+               class="px-3 py-1.5 rounded-md transition {% if status_filter == 'active' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Active Check-Outs
+            </a>
+            <a href="?status=returned"
+               class="px-3 py-1.5 rounded-md transition {% if status_filter == 'returned' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                Returned History
+            </a>
+            <a href="?status=all"
+               class="px-3 py-1.5 rounded-md transition {% if status_filter == 'all' %}bg-white text-slate-900 shadow-sm{% else %}text-slate-600 hover:text-slate-900{% endif %}">
+                All Records
+            </a>
+        </div>
+
+        <a href="{% url 'assignment_create' %}" class="btn-primary">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Assign Asset (Check-Out)
+        </a>
+    </div>
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <tr>
+                    <th class="px-5 py-3">Asset</th>
+                    <th class="px-5 py-3">Employee</th>
+                    <th class="px-5 py-3">Assigned Date</th>
+                    <th class="px-5 py-3">Expected Return</th>
+                    <th class="px-5 py-3">Status / Returned</th>
+                    <th class="px-5 py-3 text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for item in assignments %}
+                    <tr class="hover:bg-slate-50/70">
+                        <td class="px-5 py-3.5">
+                            <a href="{% url 'asset_detail' item.asset.pk %}" class="font-mono text-xs font-semibold text-brand-600 hover:underline">
+                                {{ item.asset.asset_tag }}
+                            </a>
+                            <div class="font-medium text-slate-900">{{ item.asset.asset_name }}</div>
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <div class="font-medium text-slate-900">{{ item.employee.full_name }}</div>
+                            <div class="text-xs text-slate-500">{{ item.employee.department.department_name }}</div>
+                        </td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ item.assigned_date|date:"M d, Y" }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ item.expected_return_date|date:"M d, Y"|default:"—" }}</td>
+                        <td class="px-5 py-3.5">
+                            {% if item.returned_date %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                    Returned {{ item.returned_date|date:"M d, Y" }}
+                                </span>
+                            {% else %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                                    Checked Out
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 text-right">
+                            {% if not item.returned_date %}
+                                <a href="{% url 'assignment_return' item.pk %}" class="btn-secondary !py-1.5 !px-3 !text-xs">
+                                    <i data-lucide="corner-down-left" class="w-3.5 h-3.5"></i> Check-In / Return
+                                </a>
+                            {% else %}
+                                <span class="text-xs text-slate-400">Closed</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-5 py-10 text-center text-slate-400">
+                            No assignment records found in this view.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
