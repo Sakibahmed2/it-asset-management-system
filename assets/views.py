@@ -6,6 +6,8 @@ from django.db.models import ProtectedError, Q, Sum, Count
 from django.db import transaction
 from django.utils import timezone
 from datetime import timedelta
+from functools import wraps
+from django.contrib.auth.models import User
 
 from .models import (
     AssetTypeCategory,
@@ -649,3 +651,19 @@ def maintenance_complete(request, pk):
             f"Maintenance #{log.maintenance_id} completed. [{log.asset.asset_tag}] is now Available.",
         )
     return redirect("maintenance_list")
+
+
+
+# ==== Super admin: Manage admin ====
+def superadmin_required(view_func):
+    """Allows access only to logged-in Super Admins (is_superuser=True)."""
+    @wraps(view_func)
+    @login_required
+    def _wrapped_view(request, *args, **kwargs):
+        if not request.user.is_superuser:
+            messages.error(request, "Access denied only super admin can manage admin accounts.")
+            return redirect('dashboard')
+        return view_func(request, *args, **kwargs)
+    return _wrapped_view
+
+
