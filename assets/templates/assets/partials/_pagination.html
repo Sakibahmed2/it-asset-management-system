@@ -1,0 +1,46 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+    <p class="text-slate-500">
+        Showing <span class="font-semibold text-slate-800">{{ page_obj.start_index }}</span>
+        to <span class="font-semibold text-slate-800">{{ page_obj.end_index }}</span>
+        of <span class="font-semibold text-slate-800">{{ page_obj.paginator.count }}</span> records
+    </p>
+
+    <nav class="inline-flex items-center gap-1" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}"
+               class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium transition">
+                &larr; Prev
+            </a>
+        {% else %}
+            <span class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed">
+                &larr; Prev
+            </span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if page_obj.number == num %}
+                <span class="px-3 py-1.5 rounded-lg bg-brand-600 text-white font-semibold">
+                    {{ num }}
+                </span>
+            {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <a href="?page={{ num }}{% if querystring %}&{{ querystring }}{% endif %}"
+                   class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium transition">
+                    {{ num }}
+                </a>
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}"
+               class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-medium transition">
+                Next &rarr;
+            </a>
+        {% else %}
+            <span class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed">
+                Next &rarr;
+            </span>
+        {% endif %}
+    </nav>
+</div>
+{% endif %}

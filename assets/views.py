@@ -189,11 +189,15 @@ def asset_list(request):
 
     asset_types = AssetType.objects.filter(is_active=True)
 
+    page_obj, querystring = _paginate_queryset(request, assets, per_page=10)
+
     return render(
         request,
         "assets/asset_list.html",
         {
-            "assets": assets,
+            "assets": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
             "asset_types": asset_types,
             "status_choices": Asset.StatusChoices.choices,
             "search_query": search_query,
@@ -345,7 +349,16 @@ def asset_type_delete(request, pk):
 @login_required
 def location_list(request):
     locations = ServiceLocation.objects.all()
-    return render(request, "assets/location_list.html", {"locations": locations})
+    page_obj, querystring = _paginate_queryset(request, locations, per_page=10)
+    return render(
+        request,
+        "assets/location_list.html",
+        {
+            "locations": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
+        },
+    )
 
 
 @login_required
@@ -385,7 +398,16 @@ def location_delete(request, pk):
 @login_required
 def department_list(request):
     departments = Department.objects.all()
-    return render(request, "assets/department_list.html", {"departments": departments})
+    page_obj, querystring = _paginate_queryset(request, departments, per_page=10)
+    return render(
+        request,
+        "assets/department_list.html",
+        {
+            "departments": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
+        },
+    )
 
 
 @login_required
@@ -425,7 +447,16 @@ def department_delete(request, pk):
 @login_required
 def employee_list(request):
     employees = Employee.objects.select_related("department").all()
-    return render(request, "assets/employee_list.html", {"employees": employees})
+    page_obj, querystring = _paginate_queryset(request, employees, per_page=10)
+    return render(
+        request,
+        "assets/employee_list.html",
+        {
+            "employees": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
+        },
+    )
 
 
 @login_required
@@ -476,11 +507,15 @@ def assignment_list(request):
     elif status_filter == "returned":
         assignments = assignments.filter(returned_date__isnull=False)
 
+    page_obj, querystring = _paginate_queryset(request, assignments, per_page=10)
+
     return render(
         request,
         "assets/assignment_list.html",
         {
-            "assignments": assignments,
+            "assignments": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
             "status_filter": status_filter,
         },
     )
@@ -579,11 +614,15 @@ def maintenance_list(request):
     if status_filter:
         logs = logs.filter(status=status_filter)
 
+    page_obj, querystring = _paginate_queryset(request, logs, per_page=10)
+
     return render(
         request,
         "assets/maintenance_list.html",
         {
-            "logs": logs,
+            "logs": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
             "status_choices": MaintenanceLog.MaintenanceStatus.choices,
             "status_filter": status_filter,
         },
@@ -679,7 +718,16 @@ def superadmin_required(view_func):
 @superadmin_required
 def admin_list(request):
     admins = User.objects.all().order_by("-is_superuser", "username")
-    return render(request, "assets/admin_list.html", {"admins": admins})
+    page_obj, querystring = _paginate_queryset(request, admins, per_page=10)
+    return render(
+        request,
+        "assets/admin_list.html",
+        {
+            "admins": page_obj,
+            "page_obj": page_obj,
+            "querystring": querystring,
+        },
+    )
 
 
 @superadmin_required
