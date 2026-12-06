@@ -79,4 +79,10 @@ urlpatterns = [
         views.maintenance_complete,
         name="maintenance_complete",
     ),
+    # Super admin : Manage admin
+    path("admins/", views.admin_list, name="admin_list"),
+    path("admins/new/", views.admin_create, name="admin_create"),
+    path(
+        "admins/<int:id>/toggle", views.admin_toggle_active, name="admin_toggle_active"
+    ),
 ]
