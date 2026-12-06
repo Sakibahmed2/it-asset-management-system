@@ -29,6 +29,7 @@ from .forms import (
     AssetAssignmentForm,
     MaintenanceLogForm,
     AssetReturnForm,
+    AdminCreationForm,
 )
 
 
@@ -38,9 +39,13 @@ def dashboard(request):
 
     # 1. Top KPI summary metrics
     total_assets = Asset.objects.count()
-    available_assets = Asset.objects.filter(status=Asset.StatusChoices.AVAILABLE).count()
+    available_assets = Asset.objects.filter(
+        status=Asset.StatusChoices.AVAILABLE
+    ).count()
     assigned_assets = Asset.objects.filter(status=Asset.StatusChoices.ASSIGNED).count()
-    in_repair_assets = Asset.objects.filter(status=Asset.StatusChoices.IN_REPAIR).count()
+    in_repair_assets = Asset.objects.filter(
+        status=Asset.StatusChoices.IN_REPAIR
+    ).count()
 
     total_inventory_value = (
         Asset.objects.aggregate(total=Sum("purchase_cost"))["total"] or 0
@@ -653,23 +658,46 @@ def maintenance_complete(request, pk):
     return redirect("maintenance_list")
 
 
-
 # ==== Super admin: Manage admin ====
 def superadmin_required(view_func):
     """Allows access only to logged-in Super Admins (is_superuser=True)."""
+
     @wraps(view_func)
     @login_required
     def _wrapped_view(request, *args, **kwargs):
         if not request.user.is_superuser:
-            messages.error(request, "Access denied only super admin can manage admin accounts.")
-            return redirect('dashboard')
+            messages.error(
+                request, "Access denied only super admin can manage admin accounts."
+            )
+            return redirect("dashboard")
         return view_func(request, *args, **kwargs)
+
     return _wrapped_view
 
 
 @superadmin_required
 def admin_list(request):
-    admins = User.objects.all().order_by('-is_superuser', 'username')
-    return render(request, 'assets/admin_list.html', {'admins': admins})
+    admins = User.objects.all().order_by("-is_superuser", "username")
+    return render(request, "assets/admin_list.html", {"admins": admins})
 
 
+@superadmin_required
+def admin_create(request):
+    form = AdminCreationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        new_admin = form.save()
+        messages.success(
+            request, f'Admin account "{new_admin.username}" created successfully.'
+        )
+        return redirect("admin_list")
+
+    return render(
+        request,
+        "assets/master_form.html",
+        {
+            "form": form,
+            "title": "Create New Admin Account",
+            "subtitle": "Admins can manage all assets, assignments, and maintenance, but cannot create other admins.",
+            "back_url": "admin_list",
+        },
+    )
