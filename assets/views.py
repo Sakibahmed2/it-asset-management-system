@@ -667,3 +667,9 @@ def superadmin_required(view_func):
     return _wrapped_view
 
 
+@superadmin_required
+def admin_list(request):
+    admins = User.objects.all().order_by('-is_superuser', 'username')
+    return render(request, 'assets/admin_list.html', {'admins': admins})
+
+
