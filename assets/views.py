@@ -701,3 +701,23 @@ def admin_create(request):
             "back_url": "admin_list",
         },
     )
+
+
+@superadmin_required
+def admin_toggle_active(request, pk):
+    target_user = get_object_or_404(User, pk=pk)
+    if request.method == "POST":
+        if target_user == request.user:
+            messages.error(
+                request, "You cannot deactivate your own Super Admin account."
+            )
+        elif target_user.is_superuser:
+            messages.error(request, "Cannot modify another Super Admin account here.")
+        else:
+            target_user.is_active = not target_user.is_active
+            target_user.save(update_fields=["is_active"])
+            state = "activated" if target_user.is_active else "deactivated"
+            messages.success(
+                request, f'Admin "{target_user.username}" has been {state}.'
+            )
+    return redirect("admin_list")
