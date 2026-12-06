@@ -259,14 +259,14 @@ class AdminCreationForm(ThemeFormMixin, forms.ModelForm):
         confirm_password = cleaned_data.get('confirm_password')
 
         if password and confirm_password and password != confirm_password:
-            self.add_error("confirm password", 'Password do not match')
+            self.add_error("confirm_password", 'Password do not match')
         return cleaned_data
 
     def save(self, commit=True):
         user = super().save(commit=False)
         user.set_password(self.cleaned_data['password'])
         user.is_staff  = True
-        user.is_superuser = True
+        user.is_superuser = False
         if commit:
             user.save()
         return user
