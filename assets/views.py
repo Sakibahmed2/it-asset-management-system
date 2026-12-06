@@ -8,6 +8,7 @@ from django.utils import timezone
 from datetime import timedelta
 from functools import wraps
 from django.contrib.auth.models import User
+from django.core.paginator import Paginator
 
 from .models import (
     AssetTypeCategory,
@@ -721,3 +722,18 @@ def admin_toggle_active(request, pk):
                 request, f'Admin "{target_user.username}" has been {state}.'
             )
     return redirect("admin_list")
+
+
+# ==== Pagination ====
+def _paginate_queryset(request, queryset, per_page=10):
+    """Paginates any queryset and preserves existing GET search/filter query params."""
+    paginator = Paginator(queryset, per_page)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
+    # Preserve active search/filter query params across page clicks
+    query_params = request.GET.copy()
+    query_params.pop("page", None)
+    querystring = query_params.urlencode()
+
+    return page_obj, querystring
