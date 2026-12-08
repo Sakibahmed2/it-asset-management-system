@@ -99,12 +99,12 @@ ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
     ".railway.app",
-    ".onrender.com",
-    ".koyeb.app",
+    ".up.railway.app",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     "https://*.railway.app",
-    "https://*.onrender.com",
-    "https://*.koyeb.app",
+    "https://*.up.railway.app",
 ]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
