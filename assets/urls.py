@@ -85,4 +85,11 @@ urlpatterns = [
     path(
         "admins/<int:id>/toggle", views.admin_toggle_active, name="admin_toggle_active"
     ),
+    # Reports & CSV Exports
+    path("reports/", views.reports_dashboard, name="reports_dashboard"),
+    path(
+        "reports/export/<str:report_type>/",
+        views.export_report_csv,
+        name="export_report_csv",
+    ),
 ]
