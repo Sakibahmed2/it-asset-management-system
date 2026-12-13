@@ -1,14 +1,15 @@
-import json
+import json, csv
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import ProtectedError, Q, Sum, Count
 from django.db import transaction
 from django.utils import timezone
-from datetime import timedelta
+from datetime import timedelta, date
 from functools import wraps
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 
 from .models import (
     AssetTypeCategory,
@@ -778,3 +779,114 @@ def _paginate_queryset(request, queryset, per_page=10):
     querystring = query_params.urlencode()
 
     return page_obj, querystring
+
+
+# ==== Reports ====
+@login_required
+def reports_dashboard(request):
+    today = date.today()
+
+    # Filter parameters
+    active_tab = request.GET.get("tab", "inventory")
+    status_filter = request.GET.get("status", "")
+    category_filter = request.GET.get("category", "")
+    department_filter = request.GET.get("department", "")
+    date_from = request.GET.get("date_from", "")
+    date_to = request.GET.get("date_to", "")
+
+    # Executive KPIs
+    total_assets = Asset.objects.count()
+    total_valuation = Asset.objects.aggregate(total=Sum("purchase_cost"))["total"] or 0
+    total_repair_cost = (
+        MaintenanceLog.objects.aggregate(total=Sum("cost"))["total"] or 0
+    )
+    active_custody_count = AssetAssignment.objects.filter(
+        returned_data__isnull=True
+    ).count()
+    expiring_soon_count = Asset.objects.filter(
+        warranty_expire__isnull=False,
+        warranty_expire__get=today,
+        warranty_expire__lte=(
+            today.replace(year=today.year + 1)
+            if today.month == 12
+            else date(today.year, today.month + 1, min(today.day, 28))
+        ).count(),
+    )
+
+    # 2. Inventory Report Query
+    assets_qs = Asset.objects.select_related(
+        "asset_type__category", "service_location"
+    ).all()
+    if status_filter and active_tab == "inventory":
+        assets_qs = assets_qs.filter(status=status_filter)
+    if category_filter:
+        assets_qs = assets_qs.filter(asset_type__category_id=category_filter)
+
+    gnments_qs = AssetAssignment.objects.select_related(
+        "asset", "employee__department"
+    ).all()
+    if department_filter:
+        assignments_qs = assignments_qs.filter(
+            employee__department_id=department_filter
+        )
+    if status_filter == "active" and active_tab == "custody":
+        assignments_qs = assignments_qs.filter(returned_date__isnull=True)
+    elif status_filter == "returned" and active_tab == "custody":
+        assignments_qs = assignments_qs.filter(returned_date__isnull=False)
+
+    # 4. Maintenance & Spend Report Query
+    maintenance_qs = MaintenanceLog.objects.select_related(
+        "asset", "service_location"
+    ).all()
+    if status_filter and active_tab == "maintenance":
+        maintenance_qs = maintenance_qs.filter(status=status_filter)
+    if date_from:
+        maintenance_qs = maintenance_qs.filter(maintenance_date__gte=date_from)
+    if date_to:
+        maintenance_qs = maintenance_qs.filter(maintenance_date__lte=date_to)
+
+    # 5. Department Valuation Breakdown
+    dept_summary = Department.objects.annotate(
+        employee_count=Count("employees", distinct=True),
+        active_assets=Count(
+            "employees__assignments",
+            filter=Q(employees__assignments__returned_date__isnull=True),
+            distinct=True,
+        ),
+        assigned_value=Sum(
+            "employees__assignments__asset__purchase_cost",
+            filter=Q(employees__assignments__returned_date__isnull=True),
+        ),
+    ).order_by("-active_assets")
+
+    context = {
+        "active_tab": active_tab,
+        "status_filter": status_filter,
+        "category_filter": category_filter,
+        "department_filter": department_filter,
+        "date_from": date_from,
+        "date_to": date_to,
+        "total_assets": total_assets,
+        "total_valuation": total_valuation,
+        "total_repair_cost": total_repair_cost,
+        "active_custody_count": active_custody_count,
+        "expiring_soon_count": expiring_soon_count,
+        "assets_report": assets_qs[:50],
+        "assets_total_count": assets_qs.count(),
+        "assignments_report": assignments_qs[:50],
+        "assignments_total_count": assignments_qs.count(),
+        "maintenance_report": maintenance_qs[:50],
+        "maintenance_total_count": maintenance_qs.count(),
+        "filtered_repair_sum": maintenance_qs.aggregate(total=Sum("cost"))["total"]
+        or 0,
+        "dept_summary": dept_summary,
+        "categories": AssetTypeCategory.objects.filter(is_active=True),
+        "departments": Department.objects.all(),
+        "asset_statuses": Asset.StatusChoices.choices,
+        "maintenance_statuses": MaintenanceLog.MaintenanceStatus.choices,
+    }
+    return render(request, "assets/reports.html", context)
+
+
+
+
