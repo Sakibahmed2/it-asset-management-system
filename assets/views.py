@@ -888,5 +888,186 @@ def reports_dashboard(request):
     return render(request, "assets/reports.html", context)
 
 
+@login_required
+def export_report_csv(request, report_type):
+    timestamp = timezone.now().strftime("%Y%m%d_%H%M")
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = (
+        f'attachment; filename="{report_type}_report_{timestamp}.csv"'
+    )
+
+    writer = csv.writer(response)
+
+    if report_type == "inventory":
+        writer.writerow(
+            [
+                "Asset Tag",
+                "Serial No",
+                "Asset Name",
+                "Category",
+                "Asset Type",
+                "Location",
+                "Status",
+                "Purchase Date",
+                "Purchase Cost",
+                "Warranty Expire",
+            ]
+        )
+        qs = Asset.objects.select_related(
+            "asset_type__category", "service_location"
+        ).all()
+        status_filter = request.GET.get("status", "")
+        category_filter = request.GET.get("category", "")
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        if category_filter:
+            qs = qs.filter(asset_type__category_id=category_filter)
+
+        for a in qs:
+            writer.writerow(
+                [
+                    a.asset_tag,
+                    a.serial_no,
+                    a.asset_name,
+                    a.asset_type.category.asset_type_category_name,
+                    a.asset_type.asset_type_name,
+                    (
+                        a.service_location.service_location_name
+                        if a.service_location
+                        else "Unassigned"
+                    ),
+                    a.get_status_display(),
+                    a.purchase_date or "",
+                    a.purchase_cost or 0,
+                    a.warranty_expire or "",
+                ]
+            )
+
+    elif report_type == "custody":
+        writer.writerow(
+            [
+                "Assignment ID",
+                "Asset Tag",
+                "Asset Name",
+                "Employee",
+                "Email",
+                "Department",
+                "Assigned Date",
+                "Expected Return",
+                "Returned Date",
+                "Condition Out",
+                "Condition In",
+            ]
+        )
+        qs = AssetAssignment.objects.select_related(
+            "asset", "employee__department"
+        ).all()
+        department_filter = request.GET.get("department", "")
+        status_filter = request.GET.get("status", "")
+        if department_filter:
+            qs = qs.filter(employee__department_id=department_filter)
+        if status_filter == "active":
+            qs = qs.filter(returned_date__isnull=True)
+        elif status_filter == "returned":
+            qs = qs.filter(returned_date__isnull=False)
+
+        for item in qs:
+            writer.writerow(
+                [
+                    item.assignment_id,
+                    item.asset.asset_tag,
+                    item.asset.asset_name,
+                    item.employee.full_name,
+                    item.employee.email,
+                    item.employee.department.department_name,
+                    item.assigned_date.strftime("%Y-%m-%d %H:%M"),
+                    item.expected_return_date or "",
+                    (
+                        item.returned_date.strftime("%Y-%m-%d %H:%M")
+                        if item.returned_date
+                        else "Active Custody"
+                    ),
+                    item.condition_on_assign or "",
+                    item.condition_on_return or "",
+                ]
+            )
+
+    elif report_type == "maintenance":
+        writer.writerow(
+            [
+                "Ticket ID",
+                "Asset Tag",
+                "Asset Name",
+                "Service Vendor / Location",
+                "Issue Description",
+                "Maintenance Date",
+                "Completion Date",
+                "Cost",
+                "Status",
+            ]
+        )
+        qs = MaintenanceLog.objects.select_related("asset", "service_location").all()
+        status_filter = request.GET.get("status", "")
+        date_from = request.GET.get("date_from", "")
+        date_to = request.GET.get("date_to", "")
+        if status_filter:
+            qs = qs.filter(status=status_filter)
+        if date_from:
+            qs = qs.filter(maintenance_date__gte=date_from)
+        if date_to:
+            qs = qs.filter(maintenance_date__lte=date_to)
+
+        for log in qs:
+            writer.writerow(
+                [
+                    log.maintenance_id,
+                    log.asset.asset_tag,
+                    log.asset.asset_name,
+                    (
+                        log.service_location.service_location_name
+                        if log.service_location
+                        else "Internal"
+                    ),
+                    log.issue_description,
+                    log.maintenance_date,
+                    log.completion_date or "Open",
+                    log.cost,
+                    log.get_status_display(),
+                ]
+            )
+
+    elif report_type == "departments":
+        writer.writerow(
+            [
+                "Department",
+                "Total Employees",
+                "Active Assigned Assets",
+                "Total Assigned Hardware Value",
+            ]
+        )
+        depts = Department.objects.annotate(
+            employee_count=Count("employees", distinct=True),
+            active_assets=Count(
+                "employees__assignments",
+                filter=Q(employees__assignments__returned_date__isnull=True),
+                distinct=True,
+            ),
+            assigned_value=Sum(
+                "employees__assignments__asset__purchase_cost",
+                filter=Q(employees__assignments__returned_date__isnull=True),
+            ),
+        ).order_by("-active_assets")
+
+        for d in depts:
+            writer.writerow(
+                [
+                    d.department_name,
+                    d.employee_count,
+                    d.active_assets,
+                    d.assigned_value or 0,
+                ]
+            )
+
+    return response
 
 
