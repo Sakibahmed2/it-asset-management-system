@@ -1,4 +1,4 @@
-import json, csv
+import json
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -10,6 +10,10 @@ from functools import wraps
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.http import HttpResponse
+from io import BytesIO
+import openpyxl
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
 
 from .models import (
     AssetTypeCategory,
@@ -794,26 +798,22 @@ def reports_dashboard(request):
     date_from = request.GET.get("date_from", "")
     date_to = request.GET.get("date_to", "")
 
-    # Executive KPIs
+    # 1. Executive KPIs
     total_assets = Asset.objects.count()
     total_valuation = Asset.objects.aggregate(total=Sum("purchase_cost"))["total"] or 0
     total_repair_cost = (
         MaintenanceLog.objects.aggregate(total=Sum("cost"))["total"] or 0
     )
     active_custody_count = AssetAssignment.objects.filter(
-        returned_data__isnull=True
+        returned_date__isnull=True
     ).count()
     expiring_soon_count = Asset.objects.filter(
         warranty_expire__isnull=False,
-        warranty_expire__get=today,
-        warranty_expire__lte=(
-            today.replace(year=today.year + 1)
-            if today.month == 12
-            else date(today.year, today.month + 1, min(today.day, 28))
-        ).count(),
-    )
+        warranty_expire__gte=today,
+        warranty_expire__lte=today + timedelta(days=30),
+    ).count()
 
-    # 2. Inventory Report Query
+    # 2. Inventory Report Query (always defined at top level)
     assets_qs = Asset.objects.select_related(
         "asset_type__category", "service_location"
     ).all()
@@ -822,7 +822,8 @@ def reports_dashboard(request):
     if category_filter:
         assets_qs = assets_qs.filter(asset_type__category_id=category_filter)
 
-    gnments_qs = AssetAssignment.objects.select_related(
+    # 3. Custody / Assignment Report Query (always defined at top level)
+    assignments_qs = AssetAssignment.objects.select_related(
         "asset", "employee__department"
     ).all()
     if department_filter:
@@ -834,7 +835,7 @@ def reports_dashboard(request):
     elif status_filter == "returned" and active_tab == "custody":
         assignments_qs = assignments_qs.filter(returned_date__isnull=False)
 
-    # 4. Maintenance & Spend Report Query
+    # 4. Maintenance & Spend Report Query (always defined at top level)
     maintenance_qs = MaintenanceLog.objects.select_related(
         "asset", "service_location"
     ).all()
@@ -888,31 +889,142 @@ def reports_dashboard(request):
     return render(request, "assets/reports.html", context)
 
 
+def _build_styled_workbook(
+    title, subtitle, headers, rows, currency_cols=None, total_row=None
+):
+    """Creates a professionally styled Excel workbook ready for Excel & Google Sheets."""
+    currency_cols = currency_cols or []
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = title[:31]  # Excel sheet tab limit is 31 chars
+
+    # Palette (Deep Slate / Indigo Enterprise Theme)
+    title_fill = PatternFill(
+        start_color="1E293B", end_color="1E293B", fill_type="solid"
+    )
+    subtitle_fill = PatternFill(
+        start_color="F1F5F9", end_color="F1F5F9", fill_type="solid"
+    )
+    header_fill = PatternFill(
+        start_color="2563EB", end_color="2563EB", fill_type="solid"
+    )
+    zebra_fill = PatternFill(
+        start_color="F8FAFC", end_color="F8FAFC", fill_type="solid"
+    )
+    total_fill = PatternFill(
+        start_color="EFF6FF", end_color="EFF6FF", fill_type="solid"
+    )
+
+    title_font = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
+    subtitle_font = Font(name="Calibri", size=10, italic=True, color="475569")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    body_font = Font(name="Calibri", size=10, color="0F172A")
+    total_font = Font(name="Calibri", size=11, bold=True, color="1E3A8A")
+
+    thin_side = Side(style="thin", color="CBD5E1")
+    border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
+
+    num_cols = len(headers)
+    last_col_letter = get_column_letter(num_cols)
+
+    # Row 1: Report Title Banner
+    ws.merge_cells(f"A1:{last_col_letter}1")
+    ws["A1"] = title
+    ws["A1"].font = title_font
+    ws["A1"].fill = title_fill
+    ws["A1"].alignment = Alignment(horizontal="left", vertical="center", indent=1)
+    ws.row_dimensions[1].height = 30
+
+    # Row 2: Filter & Timestamp Metadata
+    ws.merge_cells(f"A2:{last_col_letter}2")
+    ws["A2"] = subtitle
+    ws["A2"].font = subtitle_font
+    ws["A2"].fill = subtitle_fill
+    ws["A2"].alignment = Alignment(horizontal="left", vertical="center", indent=1)
+    ws.row_dimensions[2].height = 20
+
+    # Row 4: Table Headers
+    header_row_idx = 4
+    ws.row_dimensions[header_row_idx].height = 24
+    for col_idx, header_text in enumerate(headers, start=1):
+        cell = ws.cell(row=header_row_idx, column=col_idx, value=header_text)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.border = border
+        cell.alignment = Alignment(
+            horizontal="right" if col_idx in currency_cols else "left",
+            vertical="center",
+        )
+
+    # Rows 5+: Data Rows
+    for r_offset, row_data in enumerate(rows):
+        row_idx = header_row_idx + 1 + r_offset
+        ws.row_dimensions[row_idx].height = 20
+        is_even = r_offset % 2 == 1
+        for col_idx, val in enumerate(row_data, start=1):
+            cell = ws.cell(row=row_idx, column=col_idx, value=val)
+            cell.font = body_font
+            cell.border = border
+            if is_even:
+                cell.fill = zebra_fill
+            if col_idx in currency_cols:
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            else:
+                cell.alignment = Alignment(horizontal="left", vertical="center")
+
+    # Optional Summary Total Row
+    if total_row:
+        total_row_idx = header_row_idx + 1 + len(rows)
+        ws.row_dimensions[total_row_idx].height = 24
+        for col_idx, val in enumerate(total_row, start=1):
+            cell = ws.cell(row=total_row_idx, column=col_idx, value=val)
+            cell.font = total_font
+            cell.fill = total_fill
+            cell.border = border
+            if col_idx in currency_cols:
+                cell.number_format = "#,##0.00"
+                cell.alignment = Alignment(horizontal="right", vertical="center")
+            else:
+                cell.alignment = Alignment(horizontal="left", vertical="center")
+
+    # Auto-fit column widths with padding & freeze headers
+    for col_idx in range(1, num_cols + 1):
+        col_letter = get_column_letter(col_idx)
+        max_len = len(str(headers[col_idx - 1]))
+        for row_idx in range(header_row_idx + 1, ws.max_row + 1):
+            val = ws.cell(row=row_idx, column=col_idx).value
+            if val is not None:
+                max_len = max(max_len, len(str(val)))
+        ws.column_dimensions[col_letter].width = min(max_len + 5, 42)
+
+    ws.freeze_panes = f"A{header_row_idx + 1}"
+    ws.views.sheetView[0].showGridLines = True
+
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    return buffer
+
+
 @login_required
 def export_report_csv(request, report_type):
     timestamp = timezone.now().strftime("%Y%m%d_%H%M")
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = (
-        f'attachment; filename="{report_type}_report_{timestamp}.csv"'
-    )
-
-    writer = csv.writer(response)
+    generated_label = timezone.now().strftime("%B %d, %Y at %I:%M %p")
 
     if report_type == "inventory":
-        writer.writerow(
-            [
-                "Asset Tag",
-                "Serial No",
-                "Asset Name",
-                "Category",
-                "Asset Type",
-                "Location",
-                "Status",
-                "Purchase Date",
-                "Purchase Cost",
-                "Warranty Expire",
-            ]
-        )
+        headers = [
+            "Asset Tag",
+            "Serial No",
+            "Asset Name",
+            "Category",
+            "Asset Type",
+            "Location",
+            "Status",
+            "Purchase Date",
+            "Purchase Cost (BDT)",
+            "Warranty Expire",
+        ]
         qs = Asset.objects.select_related(
             "asset_type__category", "service_location"
         ).all()
@@ -923,8 +1035,12 @@ def export_report_csv(request, report_type):
         if category_filter:
             qs = qs.filter(asset_type__category_id=category_filter)
 
+        rows = []
+        total_cost = 0
         for a in qs:
-            writer.writerow(
+            cost = float(a.purchase_cost or 0)
+            total_cost += cost
+            rows.append(
                 [
                     a.asset_tag,
                     a.serial_no,
@@ -937,28 +1053,46 @@ def export_report_csv(request, report_type):
                         else "Unassigned"
                     ),
                     a.get_status_display(),
-                    a.purchase_date or "",
-                    a.purchase_cost or 0,
-                    a.warranty_expire or "",
+                    a.purchase_date.strftime("%Y-%m-%d") if a.purchase_date else "",
+                    cost,
+                    a.warranty_expire.strftime("%Y-%m-%d") if a.warranty_expire else "",
                 ]
             )
+        total_row = [
+            "TOTAL",
+            f"{len(rows)} Assets",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            total_cost,
+            "",
+        ]
+        buffer = _build_styled_workbook(
+            "Asset Inventory Report",
+            f"Generated on {generated_label} | Filter Status: {status_filter or 'All'}",
+            headers,
+            rows,
+            currency_cols=[9],
+            total_row=total_row,
+        )
 
     elif report_type == "custody":
-        writer.writerow(
-            [
-                "Assignment ID",
-                "Asset Tag",
-                "Asset Name",
-                "Employee",
-                "Email",
-                "Department",
-                "Assigned Date",
-                "Expected Return",
-                "Returned Date",
-                "Condition Out",
-                "Condition In",
-            ]
-        )
+        headers = [
+            "ID",
+            "Asset Tag",
+            "Asset Name",
+            "Employee",
+            "Email",
+            "Department",
+            "Assigned Date",
+            "Expected Return",
+            "Return Status",
+            "Condition Out",
+            "Condition In",
+        ]
         qs = AssetAssignment.objects.select_related(
             "asset", "employee__department"
         ).all()
@@ -971,41 +1105,49 @@ def export_report_csv(request, report_type):
         elif status_filter == "returned":
             qs = qs.filter(returned_date__isnull=False)
 
-        for item in qs:
-            writer.writerow(
-                [
-                    item.assignment_id,
-                    item.asset.asset_tag,
-                    item.asset.asset_name,
-                    item.employee.full_name,
-                    item.employee.email,
-                    item.employee.department.department_name,
-                    item.assigned_date.strftime("%Y-%m-%d %H:%M"),
-                    item.expected_return_date or "",
-                    (
-                        item.returned_date.strftime("%Y-%m-%d %H:%M")
-                        if item.returned_date
-                        else "Active Custody"
-                    ),
-                    item.condition_on_assign or "",
-                    item.condition_on_return or "",
-                ]
-            )
+        rows = [
+            [
+                item.assignment_id,
+                item.asset.asset_tag,
+                item.asset.asset_name,
+                item.employee.full_name,
+                item.employee.email,
+                item.employee.department.department_name,
+                item.assigned_date.strftime("%Y-%m-%d"),
+                (
+                    item.expected_return_date.strftime("%Y-%m-%d")
+                    if item.expected_return_date
+                    else ""
+                ),
+                (
+                    item.returned_date.strftime("%Y-%m-%d")
+                    if item.returned_date
+                    else "Active Custody"
+                ),
+                item.condition_on_assign or "",
+                item.condition_on_return or "",
+            ]
+            for item in qs
+        ]
+        buffer = _build_styled_workbook(
+            "Custody & Assignment Audit Report",
+            f"Generated on {generated_label} | Records: {len(rows)}",
+            headers,
+            rows,
+        )
 
     elif report_type == "maintenance":
-        writer.writerow(
-            [
-                "Ticket ID",
-                "Asset Tag",
-                "Asset Name",
-                "Service Vendor / Location",
-                "Issue Description",
-                "Maintenance Date",
-                "Completion Date",
-                "Cost",
-                "Status",
-            ]
-        )
+        headers = [
+            "Ticket #",
+            "Asset Tag",
+            "Asset Name",
+            "Service Vendor / Location",
+            "Issue Description",
+            "Maintenance Date",
+            "Completion Date",
+            "Repair Cost (BDT)",
+            "Status",
+        ]
         qs = MaintenanceLog.objects.select_related("asset", "service_location").all()
         status_filter = request.GET.get("status", "")
         date_from = request.GET.get("date_from", "")
@@ -1017,8 +1159,12 @@ def export_report_csv(request, report_type):
         if date_to:
             qs = qs.filter(maintenance_date__lte=date_to)
 
+        rows = []
+        total_spend = 0
         for log in qs:
-            writer.writerow(
+            cost = float(log.cost or 0)
+            total_spend += cost
+            rows.append(
                 [
                     log.maintenance_id,
                     log.asset.asset_tag,
@@ -1029,22 +1175,43 @@ def export_report_csv(request, report_type):
                         else "Internal"
                     ),
                     log.issue_description,
-                    log.maintenance_date,
-                    log.completion_date or "Open",
-                    log.cost,
+                    log.maintenance_date.strftime("%Y-%m-%d"),
+                    (
+                        log.completion_date.strftime("%Y-%m-%d")
+                        if log.completion_date
+                        else "Open"
+                    ),
+                    cost,
                     log.get_status_display(),
                 ]
             )
-
-    elif report_type == "departments":
-        writer.writerow(
-            [
-                "Department",
-                "Total Employees",
-                "Active Assigned Assets",
-                "Total Assigned Hardware Value",
-            ]
+        total_row = [
+            "TOTAL",
+            f"{len(rows)} Tickets",
+            "",
+            "",
+            "",
+            "",
+            "",
+            total_spend,
+            "",
+        ]
+        buffer = _build_styled_workbook(
+            "Maintenance & Repair Spend Report",
+            f"Generated on {generated_label} | Status: {status_filter or 'All'}",
+            headers,
+            rows,
+            currency_cols=[8],
+            total_row=total_row,
         )
+
+    else:  # departments
+        headers = [
+            "Department Name",
+            "Total Employees",
+            "Active Assigned Assets",
+            "Total Assigned Value (BDT)",
+        ]
         depts = Department.objects.annotate(
             employee_count=Count("employees", distinct=True),
             active_assets=Count(
@@ -1058,16 +1225,29 @@ def export_report_csv(request, report_type):
             ),
         ).order_by("-active_assets")
 
+        rows = []
+        sum_staff, sum_assets, sum_val = 0, 0, 0
         for d in depts:
-            writer.writerow(
-                [
-                    d.department_name,
-                    d.employee_count,
-                    d.active_assets,
-                    d.assigned_value or 0,
-                ]
-            )
+            val = float(d.assigned_value or 0)
+            sum_staff += d.employee_count
+            sum_assets += d.active_assets
+            sum_val += val
+            rows.append([d.department_name, d.employee_count, d.active_assets, val])
+        total_row = ["TOTAL", sum_staff, sum_assets, sum_val]
+        buffer = _build_styled_workbook(
+            "Department Asset Valuation Summary",
+            f"Generated on {generated_label}",
+            headers,
+            rows,
+            currency_cols=[4],
+            total_row=total_row,
+        )
 
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="{report_type}_report_{timestamp}.xlsx"'
+    )
     return response
-
-

@@ -73,6 +73,11 @@
                     <i data-lucide="map-pin" class="w-4 h-4"></i>
                     Service Locations
                 </a>
+                <a href="{% url 'reports_dashboard' %}"
+                   class="flex items-center gap-3 px-3 py-2.5 rounded-lg transition {% if 'reports' in request.resolver_match.url_name %}bg-brand-600 text-white font-medium{% else %}text-slate-300 hover:bg-sidebar-hover hover:text-white{% endif %}">
+                    <i data-lucide="square-chart-gantt" class="w-4 h-4"></i>
+                   Reports 
+                </a>
             </nav>
 
             {% if request.user.is_superuser %}
