@@ -3,15 +3,25 @@ import ssl
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
-
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env", override=True)
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-dev-secret-key-change-in-prod")
-DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
+DEBUG = os.environ.get("DJANGO_DEBUG", "True").strip().lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", ".onrender.com"]
-CSRF_TRUSTED_ORIGINS = ["https://*.onrender.com"]
+ALLOWED_HOSTS = [
+    "127.0.0.1",
+    "localhost",
+    ".railway.app",
+    ".up.railway.app",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://*.railway.app",
+    "https://*.up.railway.app",
+]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -31,9 +41,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "assets.middleware.AuditLogMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "assets.middleware.AuditLogMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -55,11 +65,21 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
+# Database configuration: Safe across Local MySQL and TiDB Cloud (Production)
+MYSQL_HOST = os.environ.get("MYSQL_HOST", "127.0.0.1").strip()
+MYSQL_SSL = os.environ.get("MYSQL_SSL", "False").strip().lower() in ("true", "1", "yes")
+
 mysql_options = {
+    "charset": "utf8mb4",
     "init_command": "SET sql_mode='STRICT_TRANS_TABLES'",
 }
-if os.environ.get("MYSQL_SSL") == "True":
-    mysql_options["ssl"] = ssl.create_default_context()
+
+if MYSQL_SSL and MYSQL_HOST not in ("127.0.0.1", "localhost"):
+    ssl_ctx = ssl.create_default_context()
+    ca_path = os.environ.get("MYSQL_SSL_CA", "").strip()
+    if ca_path and Path(ca_path).exists():
+        ssl_ctx.load_verify_locations(ca_path)
+    mysql_options["ssl"] = ssl_ctx
 
 DATABASES = {
     "default": {
@@ -67,8 +87,9 @@ DATABASES = {
         "NAME": os.environ.get("MYSQL_DATABASE", "asset_management"),
         "USER": os.environ.get("MYSQL_USER", "root"),
         "PASSWORD": os.environ.get("MYSQL_PASSWORD", ""),
-        "HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
+        "HOST": MYSQL_HOST,
         "PORT": os.environ.get("MYSQL_PORT", "3306"),
+        "CONN_MAX_AGE": 60,
         "OPTIONS": mysql_options,
     }
 }
@@ -96,17 +117,3 @@ LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-ALLOWED_HOSTS = [
-    "127.0.0.1",
-    "localhost",
-    ".railway.app",
-    ".up.railway.app",
-]
-
-CSRF_TRUSTED_ORIGINS = [
-    "https://*.railway.app",
-    "https://*.up.railway.app",
-]
-
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

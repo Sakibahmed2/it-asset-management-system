@@ -5,36 +5,24 @@
 
 {% block content %}
 <style>
-    .theme-card {
-        background-color: var(--bg-card, var(--surface, #ffffff));
-        border: 1px solid var(--border-color, var(--border, rgba(148, 163, 184, 0.25)));
-        color: var(--text-primary, inherit);
+    .copper-card {
+        background-color: var(--color-card);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-main);
     }
-    .theme-subsurface {
-        background-color: var(--bg-surface, var(--surface-alt, rgba(148, 163, 184, 0.08)));
-        border-color: var(--border-color, var(--border, rgba(148, 163, 184, 0.25)));
+    .copper-subsurface {
+        background-color: var(--color-surface);
+        border-color: var(--color-border);
     }
-    .theme-muted {
-        color: var(--text-secondary, var(--muted, #64748b));
+    .copper-muted {
+        color: var(--color-text-muted);
     }
-    .theme-input {
-        background-color: var(--bg-input, var(--bg-card, #ffffff));
-        border: 1px solid var(--border-color, var(--border, rgba(148, 163, 184, 0.35)));
-        color: var(--text-primary, inherit);
+    .copper-tab-active {
+        border-bottom-color: var(--color-brand-600);
+        color: var(--color-brand-600);
     }
-    .theme-btn-primary {
-        background-color: var(--primary, var(--color-primary, #2563eb));
-        color: var(--primary-foreground, #ffffff);
-    }
-    .theme-btn-primary:hover {
-        filter: brightness(1.08);
-    }
-    .theme-tab-active {
-        border-bottom-color: var(--primary, var(--color-primary, #2563eb));
-        color: var(--primary, var(--color-primary, #2563eb));
-    }
-    .theme-row:hover {
-        background-color: var(--bg-surface, rgba(148, 163, 184, 0.08));
+    .copper-row:hover {
+        background-color: var(--color-card-hover);
     }
 </style>
 
@@ -42,14 +30,14 @@
     <!-- Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold tracking-tight">Reports & Excel Exports</h1>
-            <p class="text-sm theme-muted mt-1">Filter audit records and export formatted Excel (.xlsx) spreadsheets.</p>
+            <h1 class="text-2xl font-bold tracking-tight" style="color: var(--color-text-main);">Reports & Excel Exports</h1>
+            <p class="text-sm copper-muted mt-1">Filter audit records and export formatted Excel (.xlsx) spreadsheets.</p>
         </div>
         <div class="flex flex-wrap gap-2">
-            <a href="{% url 'export_report_csv' 'inventory' %}" class="theme-btn-primary inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-lg shadow-sm transition">
+            <a href="{% url 'export_report_csv' 'inventory' %}" class="btn-primary text-xs">
                 Export Inventory (.xlsx)
             </a>
-            <a href="{% url 'export_report_csv' 'departments' %}" class="theme-card inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-lg hover:opacity-90 transition">
+            <a href="{% url 'export_report_csv' 'departments' %}" class="btn-secondary text-xs">
                 Export Department Summary (.xlsx)
             </a>
         </div>
@@ -57,41 +45,41 @@
 
     <!-- Summary KPI Strip -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="theme-card p-5 rounded-xl shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wider theme-muted">Total Fleet Valuation</p>
-            <p class="text-2xl font-bold mt-1">৳{{ total_valuation|intcomma }}</p>
-            <p class="text-xs theme-muted mt-1">Across {{ total_assets }} registered assets</p>
+        <div class="card-panel p-5">
+            <p class="text-xs font-medium uppercase tracking-wider copper-muted">Total Fleet Valuation</p>
+            <p class="text-2xl font-bold mt-1" style="color: var(--color-text-main);">৳{{ total_valuation|intcomma }}</p>
+            <p class="text-xs copper-muted mt-1">Across {{ total_assets }} registered assets</p>
         </div>
-        <div class="theme-card p-5 rounded-xl shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wider theme-muted">Active Employee Custody</p>
-            <p class="text-2xl font-bold mt-1" style="color: var(--primary, #2563eb);">{{ active_custody_count }}</p>
-            <p class="text-xs theme-muted mt-1">Hardware items currently issued</p>
+        <div class="card-panel p-5">
+            <p class="text-xs font-medium uppercase tracking-wider copper-muted">Active Employee Custody</p>
+            <p class="text-2xl font-bold mt-1" style="color: var(--color-brand-600);">{{ active_custody_count }}</p>
+            <p class="text-xs copper-muted mt-1">Hardware items currently issued</p>
         </div>
-        <div class="theme-card p-5 rounded-xl shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wider theme-muted">Cumulative Repair Spend</p>
-            <p class="text-2xl font-bold text-amber-500 mt-1">৳{{ total_repair_cost|intcomma }}</p>
-            <p class="text-xs theme-muted mt-1">All maintenance logs combined</p>
+        <div class="card-panel p-5">
+            <p class="text-xs font-medium uppercase tracking-wider copper-muted">Cumulative Repair Spend</p>
+            <p class="text-2xl font-bold mt-1" style="color: var(--color-warning);">৳{{ total_repair_cost|intcomma }}</p>
+            <p class="text-xs copper-muted mt-1">All maintenance logs combined</p>
         </div>
-        <div class="theme-card p-5 rounded-xl shadow-sm">
-            <p class="text-xs font-medium uppercase tracking-wider theme-muted">Warranties Expiring (30d)</p>
-            <p class="text-2xl font-bold text-rose-500 mt-1">{{ expiring_soon_count }}</p>
-            <p class="text-xs theme-muted mt-1">Requires renewal or review</p>
+        <div class="card-panel p-5">
+            <p class="text-xs font-medium uppercase tracking-wider copper-muted">Warranties Expiring (30d)</p>
+            <p class="text-2xl font-bold mt-1" style="color: var(--color-danger);">{{ expiring_soon_count }}</p>
+            <p class="text-xs copper-muted mt-1">Requires renewal or review</p>
         </div>
     </div>
 
     <!-- Report Category Tabs -->
-    <div class="theme-card rounded-xl shadow-sm overflow-hidden">
-        <div class="theme-subsurface border-b px-4 flex flex-wrap gap-2">
-            <a href="?tab=inventory" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'inventory' %}theme-tab-active{% else %}border-transparent theme-muted{% endif %}">
+    <div class="card-panel overflow-hidden">
+        <div class="copper-subsurface border-b px-4 flex flex-wrap gap-2">
+            <a href="?tab=inventory" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'inventory' %}copper-tab-active{% else %}border-transparent copper-muted{% endif %}">
                 1. Asset Inventory ({{ assets_total_count }})
             </a>
-            <a href="?tab=custody" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'custody' %}theme-tab-active{% else %}border-transparent theme-muted{% endif %}">
+            <a href="?tab=custody" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'custody' %}copper-tab-active{% else %}border-transparent copper-muted{% endif %}">
                 2. Custody & Assignments ({{ assignments_total_count }})
             </a>
-            <a href="?tab=maintenance" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'maintenance' %}theme-tab-active{% else %}border-transparent theme-muted{% endif %}">
+            <a href="?tab=maintenance" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'maintenance' %}copper-tab-active{% else %}border-transparent copper-muted{% endif %}">
                 3. Maintenance & Repair Costs ({{ maintenance_total_count }})
             </a>
-            <a href="?tab=departments" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'departments' %}theme-tab-active{% else %}border-transparent theme-muted{% endif %}">
+            <a href="?tab=departments" class="px-4 py-3.5 text-sm font-semibold border-b-2 transition {% if active_tab == 'departments' %}copper-tab-active{% else %}border-transparent copper-muted{% endif %}">
                 4. Department Valuation
             </a>
         </div>
@@ -99,12 +87,12 @@
         <!-- TAB 1: INVENTORY REPORT -->
         {% if active_tab == 'inventory' %}
         <div class="p-5 space-y-4">
-            <form method="get" class="theme-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-lg border">
+            <form method="get" class="copper-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-xl border">
                 <input type="hidden" name="tab" value="inventory">
                 <div class="flex flex-wrap gap-4">
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">Asset Status</label>
-                        <select name="status" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">Asset Status</label>
+                        <select name="status" class="form-input">
                             <option value="">All Statuses</option>
                             {% for val, label in asset_statuses %}
                                 <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
@@ -112,8 +100,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">Category</label>
-                        <select name="category" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">Category</label>
+                        <select name="category" class="form-input">
                             <option value="">All Categories</option>
                             {% for cat in categories %}
                                 <option value="{{ cat.asset_type_category_id }}" {% if category_filter == cat.asset_type_category_id|stringformat:"s" %}selected{% endif %}>
@@ -123,19 +111,19 @@
                         </select>
                     </div>
                     <div class="flex items-end gap-2">
-                        <button type="submit" class="theme-btn-primary px-4 py-2 text-sm font-medium rounded-lg transition">Apply Filter</button>
-                        <a href="?tab=inventory" class="theme-card px-3 py-2 text-sm rounded-lg hover:opacity-90">Reset</a>
+                        <button type="submit" class="btn-primary">Apply Filter</button>
+                        <a href="?tab=inventory" class="btn-secondary">Reset</a>
                     </div>
                 </div>
                 <a href="{% url 'export_report_csv' 'inventory' %}?status={{ status_filter }}&category={{ category_filter }}"
-                   class="theme-btn-primary px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition">
+                   class="btn-primary">
                     Download Excel (.xlsx) ({{ assets_total_count }})
                 </a>
             </form>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y text-sm" style="border-color: var(--border-color, rgba(148,163,184,0.25));">
-                    <thead class="theme-subsurface font-semibold">
+                <table class="min-w-full divide-y text-sm" style="border-color: var(--color-border);">
+                    <thead class="copper-subsurface font-semibold" style="color: var(--color-text-main);">
                         <tr>
                             <th class="px-4 py-3 text-left">Tag</th>
                             <th class="px-4 py-3 text-left">Asset Name</th>
@@ -146,21 +134,21 @@
                             <th class="px-4 py-3 text-left">Warranty Expire</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y" style="border-color: var(--border-color, rgba(148,163,184,0.2));">
+                    <tbody class="divide-y" style="border-color: var(--color-border);">
                         {% for asset in assets_report %}
-                        <tr class="theme-row transition">
-                            <td class="px-4 py-3 font-mono font-semibold" style="color: var(--primary, #2563eb);">{{ asset.asset_tag }}</td>
+                        <tr class="copper-row transition">
+                            <td class="px-4 py-3 font-mono font-semibold" style="color: var(--color-brand-600);">{{ asset.asset_tag }}</td>
                             <td class="px-4 py-3 font-medium">{{ asset.asset_name }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ asset.asset_type.category.asset_type_category_name }} &bull; {{ asset.asset_type.asset_type_name }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ asset.service_location.service_location_name|default:"—" }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ asset.asset_type.category.asset_type_category_name }} &bull; {{ asset.asset_type.asset_type_name }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ asset.service_location.service_location_name|default:"—" }}</td>
                             <td class="px-4 py-3">
-                                <span class="theme-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">{{ asset.get_status_display }}</span>
+                                <span class="copper-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">{{ asset.get_status_display }}</span>
                             </td>
                             <td class="px-4 py-3 text-right font-medium">৳{{ asset.purchase_cost|default:0|intcomma }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ asset.warranty_expire|default:"—" }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ asset.warranty_expire|default:"—" }}</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="7" class="px-4 py-8 text-center theme-muted">No assets match the selected filters.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center copper-muted">No assets match the selected filters.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -171,20 +159,20 @@
         <!-- TAB 2: CUSTODY & ASSIGNMENTS REPORT -->
         {% if active_tab == 'custody' %}
         <div class="p-5 space-y-4">
-            <form method="get" class="theme-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-lg border">
+            <form method="get" class="copper-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-xl border">
                 <input type="hidden" name="tab" value="custody">
                 <div class="flex flex-wrap gap-4">
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">Custody State</label>
-                        <select name="status" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">Custody State</label>
+                        <select name="status" class="form-input">
                             <option value="">All Records</option>
                             <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active Custody Only</option>
                             <option value="returned" {% if status_filter == 'returned' %}selected{% endif %}>Returned History Only</option>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">Department</label>
-                        <select name="department" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">Department</label>
+                        <select name="department" class="form-input">
                             <option value="">All Departments</option>
                             {% for dept in departments %}
                                 <option value="{{ dept.department_id }}" {% if department_filter == dept.department_id|stringformat:"s" %}selected{% endif %}>
@@ -194,19 +182,19 @@
                         </select>
                     </div>
                     <div class="flex items-end gap-2">
-                        <button type="submit" class="theme-btn-primary px-4 py-2 text-sm font-medium rounded-lg transition">Apply Filter</button>
-                        <a href="?tab=custody" class="theme-card px-3 py-2 text-sm rounded-lg hover:opacity-90">Reset</a>
+                        <button type="submit" class="btn-primary">Apply Filter</button>
+                        <a href="?tab=custody" class="btn-secondary">Reset</a>
                     </div>
                 </div>
                 <a href="{% url 'export_report_csv' 'custody' %}?status={{ status_filter }}&department={{ department_filter }}"
-                   class="theme-btn-primary px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition">
+                   class="btn-primary">
                     Download Excel (.xlsx) ({{ assignments_total_count }})
                 </a>
             </form>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y text-sm" style="border-color: var(--border-color, rgba(148,163,184,0.25));">
-                    <thead class="theme-subsurface font-semibold">
+                <table class="min-w-full divide-y text-sm" style="border-color: var(--color-border);">
+                    <thead class="copper-subsurface font-semibold" style="color: var(--color-text-main);">
                         <tr>
                             <th class="px-4 py-3 text-left">Asset</th>
                             <th class="px-4 py-3 text-left">Employee</th>
@@ -216,24 +204,24 @@
                             <th class="px-4 py-3 text-left">Condition Out</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y" style="border-color: var(--border-color, rgba(148,163,184,0.2));">
+                    <tbody class="divide-y" style="border-color: var(--color-border);">
                         {% for item in assignments_report %}
-                        <tr class="theme-row transition">
+                        <tr class="copper-row transition">
                             <td class="px-4 py-3 font-medium">{{ item.asset.asset_tag }} — {{ item.asset.asset_name }}</td>
                             <td class="px-4 py-3">{{ item.employee.full_name }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ item.employee.department.department_name }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ item.assigned_date|date:"M d, Y" }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ item.employee.department.department_name }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ item.assigned_date|date:"M d, Y" }}</td>
                             <td class="px-4 py-3">
                                 {% if item.returned_date %}
-                                    <span class="theme-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">Returned {{ item.returned_date|date:"M d, Y" }}</span>
+                                    <span class="copper-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">Returned {{ item.returned_date|date:"M d, Y" }}</span>
                                 {% else %}
-                                    <span class="theme-btn-primary px-2.5 py-0.5 rounded-full text-xs font-medium">Active Custody</span>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold" style="background-color: var(--color-brand-100); color: var(--color-brand-700);">Active Custody</span>
                                 {% endif %}
                             </td>
-                            <td class="px-4 py-3 theme-muted">{{ item.condition_on_assign|default:"—" }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ item.condition_on_assign|default:"—" }}</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="6" class="px-4 py-8 text-center theme-muted">No assignment records found.</td></tr>
+                        <tr><td colspan="6" class="px-4 py-8 text-center copper-muted">No assignment records found.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -244,12 +232,12 @@
         <!-- TAB 3: MAINTENANCE & REPAIR SPEND REPORT -->
         {% if active_tab == 'maintenance' %}
         <div class="p-5 space-y-4">
-            <form method="get" class="theme-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-lg border">
+            <form method="get" class="copper-subsurface flex flex-wrap items-end justify-between gap-4 p-4 rounded-xl border">
                 <input type="hidden" name="tab" value="maintenance">
                 <div class="flex flex-wrap gap-4">
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">Ticket Status</label>
-                        <select name="status" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">Ticket Status</label>
+                        <select name="status" class="form-input">
                             <option value="">All Tickets</option>
                             {% for val, label in maintenance_statuses %}
                                 <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
@@ -257,30 +245,30 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">From Date</label>
-                        <input type="date" name="date_from" value="{{ date_from }}" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">From Date</label>
+                        <input type="date" name="date_from" value="{{ date_from }}" class="form-input">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold theme-muted mb-1">To Date</label>
-                        <input type="date" name="date_to" value="{{ date_to }}" class="theme-input rounded-lg text-sm px-3 py-2">
+                        <label class="block text-xs font-semibold copper-muted mb-1">To Date</label>
+                        <input type="date" name="date_to" value="{{ date_to }}" class="form-input">
                     </div>
                     <div class="flex items-end gap-2">
-                        <button type="submit" class="theme-btn-primary px-4 py-2 text-sm font-medium rounded-lg transition">Apply Filter</button>
-                        <a href="?tab=maintenance" class="theme-card px-3 py-2 text-sm rounded-lg hover:opacity-90">Reset</a>
+                        <button type="submit" class="btn-primary">Apply Filter</button>
+                        <a href="?tab=maintenance" class="btn-secondary">Reset</a>
                     </div>
                 </div>
                 <div class="flex items-center gap-4">
-                    <span class="text-sm font-semibold">Filtered Spend: <span class="text-amber-500">৳{{ filtered_repair_sum|intcomma }}</span></span>
+                    <span class="text-sm font-semibold">Filtered Spend: <span style="color: var(--color-warning);">৳{{ filtered_repair_sum|intcomma }}</span></span>
                     <a href="{% url 'export_report_csv' 'maintenance' %}?status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}"
-                       class="theme-btn-primary px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition">
+                       class="btn-primary">
                         Download Excel (.xlsx) ({{ maintenance_total_count }})
                     </a>
                 </div>
             </form>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y text-sm" style="border-color: var(--border-color, rgba(148,163,184,0.25));">
-                    <thead class="theme-subsurface font-semibold">
+                <table class="min-w-full divide-y text-sm" style="border-color: var(--color-border);">
+                    <thead class="copper-subsurface font-semibold" style="color: var(--color-text-main);">
                         <tr>
                             <th class="px-4 py-3 text-left">Ticket</th>
                             <th class="px-4 py-3 text-left">Asset</th>
@@ -291,21 +279,21 @@
                             <th class="px-4 py-3 text-right">Repair Cost</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y" style="border-color: var(--border-color, rgba(148,163,184,0.2));">
+                    <tbody class="divide-y" style="border-color: var(--color-border);">
                         {% for log in maintenance_report %}
-                        <tr class="theme-row transition">
-                            <td class="px-4 py-3 font-mono theme-muted">#{{ log.maintenance_id }}</td>
+                        <tr class="copper-row transition">
+                            <td class="px-4 py-3 font-mono copper-muted">#{{ log.maintenance_id }}</td>
                             <td class="px-4 py-3 font-medium">{{ log.asset.asset_tag }} — {{ log.asset.asset_name }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ log.service_location.service_location_name|default:"Internal" }}</td>
-                            <td class="px-4 py-3 theme-muted max-w-xs truncate">{{ log.issue_description }}</td>
-                            <td class="px-4 py-3 theme-muted">{{ log.maintenance_date }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ log.service_location.service_location_name|default:"Internal" }}</td>
+                            <td class="px-4 py-3 copper-muted max-w-xs truncate">{{ log.issue_description }}</td>
+                            <td class="px-4 py-3 copper-muted">{{ log.maintenance_date }}</td>
                             <td class="px-4 py-3">
-                                <span class="theme-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">{{ log.get_status_display }}</span>
+                                <span class="copper-subsurface px-2.5 py-0.5 rounded-full text-xs font-medium border">{{ log.get_status_display }}</span>
                             </td>
                             <td class="px-4 py-3 text-right font-semibold">৳{{ log.cost|intcomma }}</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="7" class="px-4 py-8 text-center theme-muted">No maintenance logs match the selected criteria.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-8 text-center copper-muted">No maintenance logs match the selected criteria.</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -317,16 +305,16 @@
         {% if active_tab == 'departments' %}
         <div class="p-5 space-y-4">
             <div class="flex justify-between items-center">
-                <p class="text-sm theme-muted">Hardware distribution and active asset valuation grouped by department.</p>
+                <p class="text-sm copper-muted">Hardware distribution and active asset valuation grouped by department.</p>
                 <a href="{% url 'export_report_csv' 'departments' %}"
-                   class="theme-btn-primary px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition">
+                   class="btn-primary">
                     Download Excel (.xlsx)
                 </a>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y text-sm" style="border-color: var(--border-color, rgba(148,163,184,0.25));">
-                    <thead class="theme-subsurface font-semibold">
+                <table class="min-w-full divide-y text-sm" style="border-color: var(--color-border);">
+                    <thead class="copper-subsurface font-semibold" style="color: var(--color-text-main);">
                         <tr>
                             <th class="px-4 py-3 text-left">Department Name</th>
                             <th class="px-4 py-3 text-right">Staff Count</th>
@@ -334,12 +322,12 @@
                             <th class="px-4 py-3 text-right">Total Assigned Hardware Value</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y" style="border-color: var(--border-color, rgba(148,163,184,0.2));">
+                    <tbody class="divide-y" style="border-color: var(--color-border);">
                         {% for dept in dept_summary %}
-                        <tr class="theme-row transition">
+                        <tr class="copper-row transition">
                             <td class="px-4 py-3 font-semibold">{{ dept.department_name }}</td>
-                            <td class="px-4 py-3 text-right theme-muted">{{ dept.employee_count }}</td>
-                            <td class="px-4 py-3 text-right font-medium" style="color: var(--primary, #2563eb);">{{ dept.active_assets }}</td>
+                            <td class="px-4 py-3 text-right copper-muted">{{ dept.employee_count }}</td>
+                            <td class="px-4 py-3 text-right font-medium" style="color: var(--color-brand-600);">{{ dept.active_assets }}</td>
                             <td class="px-4 py-3 text-right font-semibold">৳{{ dept.assigned_value|default:0|intcomma }}</td>
                         </tr>
                         {% endfor %}
