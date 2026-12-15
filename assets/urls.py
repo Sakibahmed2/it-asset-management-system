@@ -92,4 +92,6 @@ urlpatterns = [
         views.export_report_csv,
         name="export_report_csv",
     ),
+    # Audit logs
+    path("audit-logs/", views.audit_log_list, name="audit_log_list"),
 ]

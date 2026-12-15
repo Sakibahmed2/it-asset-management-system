@@ -24,6 +24,7 @@ from .models import (
     Asset,
     AssetAssignment,
     MaintenanceLog,
+    AuditLog,
 )
 from .forms import (
     AssetTypeCategoryForm,
@@ -1251,3 +1252,64 @@ def export_report_csv(request, report_type):
         f'attachment; filename="{report_type}_report_{timestamp}.xlsx"'
     )
     return response
+
+
+# ==== Audit logs ====
+@login_required
+@superadmin_required
+def audit_log_list(request):
+    logs_qs = AuditLog.objects.select_related("actor").all()
+
+    # Filters
+    search_query = request.GET.get("q", "").strip()
+    actor_filter = request.GET.get("actor", "")
+    action_filter = request.GET.get("action", "")
+    model_filter = request.GET.get("model", "")
+    date_from = request.GET.get("date_from", "")
+    date_to = request.GET.get("date_to", "")
+
+    if search_query:
+        logs_qs = logs_qs.filter(
+            Q(description__icontains=search_query)
+            | Q(object_repr__icontains=search_query)
+            | Q(actor_username__icontains=search_query)
+        )
+    if actor_filter:
+        logs_qs = logs_qs.filter(actor_username=actor_filter)
+    if action_filter:
+        logs_qs = logs_qs.filter(action=action_filter)
+    if model_filter:
+        logs_qs = logs_qs.filter(model_name=model_filter)
+    if date_from:
+        logs_qs = logs_qs.filter(timestamp__date__gte=date_from)
+    if date_to:
+        logs_qs = logs_qs.filter(timestamp__date__lte=date_to)
+
+    paginator = Paginator(logs_qs, 25)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    actors = (
+        AuditLog.objects.values_list("actor_username", flat=True)
+        .distinct()
+        .order_by("actor_username")
+    )
+    models_list = (
+        AuditLog.objects.values_list("model_name", flat=True)
+        .distinct()
+        .order_by("model_name")
+    )
+
+    context = {
+        "page_obj": page_obj,
+        "total_events": logs_qs.count(),
+        "search_query": search_query,
+        "actor_filter": actor_filter,
+        "action_filter": action_filter,
+        "model_filter": model_filter,
+        "date_from": date_from,
+        "date_to": date_to,
+        "actors": actors,
+        "models_list": models_list,
+        "action_choices": AuditLog.ActionChoices.choices,
+    }
+    return render(request, "assets/audit_logs.html", context)
