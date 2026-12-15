@@ -209,12 +209,15 @@ class MaintenanceLog(models.Model):
 
 
 class AuditLog(models.Model):
-    ACTION_CHOICES = [
-        ("CREATE", "Created"),
-        ("UPDATE", "Updated"),
-        ("DELETE", "Deleted"),
-    ]
+    class ActionChoices(models.TextChoices):
+        CREATE = "CREATE", "Created"
+        UPDATE = "UPDATE", "Updated"
+        DELETE = "DELETE", "Deleted"
+        ASSIGN = "ASSIGN", "Assigned Asset"
+        RETURN = "RETURN", "Returned Asset"
+        STATUS = "STATUS", "Status Changed"
 
+    audit_id = models.BigAutoField(primary_key=True)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -222,18 +225,22 @@ class AuditLog(models.Model):
         blank=True,
         related_name="audit_logs",
     )
-
-    action = models.CharField(max_length=10, choices=ACTION_CHOICES)
-    model_name = models.CharField(max_length=100)
-    object_id = models.CharField(max_length=100)
+    actor_username = models.CharField(max_length=150, default="System")
+    actor_role = models.CharField(max_length=30, default="Admin")
+    action = models.CharField(
+        max_length=20, choices=ActionChoices.choices, db_index=True
+    )
+    model_name = models.CharField(max_length=100, db_index=True)
+    object_id = models.CharField(max_length=64, blank=True, default="")
     object_repr = models.CharField(max_length=255)
+    description = models.TextField()
     changes = models.JSONField(default=dict, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
-    timestamp = models.DateTimeField(auto_now_add=True)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
+        db_table = "audit_logs"
         ordering = ["-timestamp"]
 
     def __str__(self):
-        actor_name = self.actor.username if self.actor else "System"
-        return f"[{self.timestamp:%Y-%m-%d %H:%M}] {actor_name} {self.action} {self.model_name}: {self.object_repr}"
+        return f"[{self.timestamp:%Y-%m-%d %H:%M}] {self.actor_username} - {self.action} {self.model_name}"
