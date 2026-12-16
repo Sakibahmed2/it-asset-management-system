@@ -14,11 +14,13 @@ ALLOWED_HOSTS = [
     "localhost",
     ".railway.app",
     ".up.railway.app",
+    ".onrender.com",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     "https://*.railway.app",
     "https://*.up.railway.app",
+    "https://*.onrender.com",
 ]
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
